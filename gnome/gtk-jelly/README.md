@@ -17,12 +17,12 @@ cursore), non da una curva fissa.
 |---|---|
 | `gtkwidget.c` | la fisica: stato per widget, molla `k`/`c`, scivolamento, direzione come vettore, matrice anisotropa, clamp di sicurezza, snapshot a due passate, gesture `pulsar-elastic-drag` per qualsiasi widget |
 | `gtkwidgetprivate.h` | le dichiarazioni `_gtk_widget_jelly_*` |
-| `gtkbutton.c` | pallini del semaforo: press a 1.120, drag con stretch + scivolamento, simboli su tutti e tre all'hover, nessun simbolo durante il drag |
+| `gtkbutton.c` | pallini del semaforo: press a 1.120, drag con stretch + scivolamento, simboli su tutti e tre all'hover, nessun simbolo durante il drag; gli altri pulsanti si allargano a 1.060 e si allungano appena (max 1.16) se li trascini tenendoli premuti |
 | `gtkwindow.c` | gesture globale di trascinamento gommoso su ogni `GtkWindow`, con esclusioni |
 | `gtkwindowhandle.c` | un drag partito da un pallino **non** muove la finestra |
 | `gtkrange.c` | la capsula di vetro dello slider, disegnata in Cairo (`_gtk_pulsar_draw_glass_liquid`) |
 | `gtkscale.c` | classe `jelly-capsule` sugli slider, così il pomello del tema può essere nascosto |
-| `gtkswitch.c` | molla sul pomello del toggle, proporzionale alla velocità dello swipe |
+| `gtkswitch.c` | molla sul toggle, piccola: il "pomello" è metà pista, quindi 1.07 al press e max ~1.15 durante lo swipe |
 | `gtkcheckbutton.c`, `gtkentry.c` | molla al press/rilascio di checkbox e campi di testo |
 | `gtksettings.c` | carica `pulsar.css` e `pulsar-dark.css` a priorità `USER + 100/110` |
 | `gtkprivate.h` | `_gtk_pulsar_accent_color`, `_gtk_pulsar_draw_glass_liquid` |

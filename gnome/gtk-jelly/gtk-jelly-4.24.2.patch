@@ -1,6 +1,6 @@
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkbutton.c gtk-4.24.2/gtk/gtkbutton.c
 --- pristine-4.24.2/gtk/gtkbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-01 18:15:22.985198295 +0100
++++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-01 18:57:51.499176621 +0100
 @@ -72,6 +72,9 @@
  #include "gtkactionhelperprivate.h"
  #include "gtkbuildable.h"
@@ -30,26 +30,39 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  click_pressed_cb (GtkGestureClick *gesture,
                    guint            n_press,
-@@ -358,6 +364,15 @@
+@@ -358,6 +364,25 @@
  
    if (!priv->activate_timeout)
      priv->button_down = TRUE;
 +
-+  /* Pulsar: i pallini del semaforo si allargano sotto il dito, gli altri
-+   * pulsanti si schiacciano come prima. */
-+  if (gtk_widget_has_css_class (widget, "close") ||
-+      gtk_widget_has_css_class (widget, "minimize") ||
-+      gtk_widget_has_css_class (widget, "maximize"))
-+    _gtk_widget_jelly_pull_at (widget, 1.120, 1.120, 0.5, 0.5, 950.0, 18.0);
++  /* Pulsar: i pallini del semaforo si allargano sotto il dito, e anche gli
++   * altri pulsanti si allargano (prima si schiacciavano a 0.93, quindi
++   * sembravano sprofondare invece di rispondere). Il punto di pressione serve
++   * al trascinamento leggerissimo mentre il dito resta giu'. */
++  if (pulsar_button_is_dot (widget))
++    {
++      _gtk_widget_jelly_pull_at (widget, 1.120, 1.120, 0.5, 0.5, 950.0, 18.0);
++    }
 +  else
-+    _gtk_widget_jelly_pull (widget, 0.930, 0.930, 1100.0, 20.0);
++    {
++      graphene_point_t *press = g_new (graphene_point_t, 1);
++
++      press->x = x;
++      press->y = y;
++      g_object_set_data_full (G_OBJECT (widget), "-pulsar-press", press, g_free);
++
++      _gtk_widget_jelly_pull_at (widget, 1.060, 1.060, 0.5, 0.5, 950.0, 18.0);
++    }
  }
  
  static void
-@@ -370,6 +385,13 @@
+@@ -370,6 +395,16 @@
    GtkButton *button = GTK_BUTTON (widget);
  
    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
++
++  /* finito il press: il trascinamento non ha piu' un punto di riferimento */
++  g_object_set_data (G_OBJECT (widget), "-pulsar-press", NULL);
 +
 +  /* bouncy release: the wobble is the point. Durante un drag il rilascio lo fa
 +   * il gesto di drag, non questo. */
@@ -60,9 +73,12 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    gtk_button_do_release (button,
                           gtk_widget_is_sensitive (GTK_WIDGET (button)) &&
                           gtk_widget_contains (widget, x, y));
-@@ -386,6 +408,12 @@
+@@ -385,7 +420,15 @@
+   if (priv->activate_timeout)
      gtk_button_finish_activate (button, FALSE);
  
++  g_object_set_data (G_OBJECT (button), "-pulsar-press", NULL);
++
    gtk_button_do_release (button, FALSE);
 +
 +  if (pulsar_button_is_dot (GTK_WIDGET (button)) &&
@@ -73,7 +89,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static gboolean
-@@ -451,6 +479,175 @@
+@@ -451,6 +494,213 @@
    priv->child_type = child_type;
  }
  
@@ -144,6 +160,44 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +}
 +
 +
++
++/* Pulsar: un pulsante tenuto premuto e trascinato si allunga appena lungo il
++ * movimento, come i pallini del semaforo ma molto piu' leggero. Non e' un
++ * gesto: il click resta quello del bottone, qui si legge solo il movimento,
++ * quindi non si ruba la sequenza a nessuno.
++ */
++static void
++pulsar_button_motion (GtkEventControllerMotion *motion,
++                      double                    x,
++                      double                    y,
++                      GtkWidget                *widget)
++{
++  graphene_point_t *press;
++  double dx, dy, dist, angle, along, across;
++
++  if (pulsar_button_is_dot (widget))
++    return;
++
++  press = g_object_get_data (G_OBJECT (widget), "-pulsar-press");
++  if (press == NULL)
++    return;
++
++  dx = x - press->x;
++  dy = y - press->y;
++  dist = sqrt (dx * dx + dy * dy);
++
++  if (dist < 6.0)
++    return;
++
++  angle = atan2 (dy, dx);
++
++  /* da 1.06 (il press) fino a 1.16 dopo 22 px di trascinamento, con l'area
++   * che resta quella del press: 1.06^2 / along */
++  along = CLAMP (1.060 + dist / 220.0, 1.060, 1.160);
++  across = CLAMP (1.1236 / along, 0.965, 1.060);
++
++  _gtk_widget_jelly_pull_dir (widget, along, across, angle, 0.0, 0.5, 0.5, 300.0, 26.0);
++}
 +
 +/* Pulsar: trascinamento dei pallini. Stretch leggero (max 1.22) lungo la
 + * direzione del cursore, deformazione a volume costante e, oltre 70 px, un
@@ -249,7 +303,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_button_init (GtkButton *button)
  {
-@@ -473,6 +670,25 @@
+@@ -473,6 +723,26 @@
    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (priv->gesture), GTK_PHASE_CAPTURE);
    gtk_widget_add_controller (GTK_WIDGET (button), GTK_EVENT_CONTROLLER (priv->gesture));
  
@@ -269,6 +323,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +
 +    g_signal_connect (motion, "enter", G_CALLBACK (pulsar_dot_motion_enter), button);
 +    g_signal_connect (motion, "leave", G_CALLBACK (pulsar_dot_motion_leave), button);
++    g_signal_connect (motion, "motion", G_CALLBACK (pulsar_button_motion), button);
 +    gtk_widget_add_controller (GTK_WIDGET (button), motion);
 +  }
 +
@@ -1228,7 +1283,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  const cairo_font_options_t *
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkswitch.c gtk-4.24.2/gtk/gtkswitch.c
 --- pristine-4.24.2/gtk/gtkswitch.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkswitch.c	2026-11-30 18:55:22.554484569 +0100
++++ gtk-4.24.2/gtk/gtkswitch.c	2026-12-01 18:55:43.846986071 +0100
 @@ -76,6 +76,7 @@
  #include "gtkswitch.h"
  
@@ -1274,22 +1329,28 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  gtk_switch_click_gesture_pressed (GtkGestureClick *gesture,
                                    int              n_press,
                                    double           x,
-@@ -228,6 +245,14 @@
+@@ -228,6 +245,20 @@
  {
    graphene_rect_t switch_bounds;
  
 +  /* jelly: the handle gives under the finger, no matter where the press lands
-+   * (handle or track background) */
++   * (handle or track background).
++   *
++   * Attenzione: `slider` non e' il pomello, e' META' PISTA
++   * (gtk_switch_allocate gli da' width/2 x height) e il pomello e' il suo
++   * background con dei margini. Gonfiarlo del 32% lo faceva uscire dalla
++   * pista: dentro una riga di impostazioni sembrava rotto. Qui si allarga
++   * appena, in modo uniforme. */
 +  self->jelly_last_time = 0;
 +  self->jelly_last_offset = 0.0;
 +  self->jelly_last_speed = 0.0;
-+  _gtk_widget_jelly_pull (self->slider, 1.200, 1.320, 700.0, 8.0);
++  _gtk_widget_jelly_pull (self->slider, 1.070, 1.070, 900.0, 20.0);
 +
 +
    if (!gtk_widget_compute_bounds (GTK_WIDGET (self), GTK_WIDGET (self), &switch_bounds))
      return;
  
-@@ -250,6 +275,11 @@
+@@ -250,6 +281,11 @@
  
    sequence = gtk_gesture_single_get_current_sequence (GTK_GESTURE_SINGLE (gesture));
  
@@ -1301,7 +1362,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    if (gtk_widget_contains (GTK_WIDGET (self), x, y) &&
        gtk_gesture_handles_sequence (GTK_GESTURE (gesture), sequence))
      {
-@@ -269,6 +299,44 @@
+@@ -269,6 +305,46 @@
  
    width = gtk_widget_get_width (widget);
  
@@ -1338,15 +1399,17 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +      double s;
 +      if (t > 1.0)
 +        t = 1.0;
-+      s = 0.050 + 0.320 * t;
-+      _gtk_widget_jelly_pull (self->slider, 1.18 + s, 1.32 - s * 0.62, 820.0, 10.0);
++      /* Stessa misura del press: pochi punti percentuali. Prima arrivava a
++       * 1.50 x 1.19 su mezza pista, cioe' un pomello che sbordava. */
++      s = 0.015 + 0.065 * t;
++      _gtk_widget_jelly_pull (self->slider, 1.070 + s, 1.070 - s * 0.45, 900.0, 18.0);
 +    }
 +  }
 +
    if (direction == GTK_PAN_DIRECTION_LEFT)
      offset = -offset;
  
-@@ -295,6 +363,10 @@
+@@ -295,6 +371,10 @@
    GdkEventSequence *sequence;
    gboolean active;
  
@@ -1357,7 +1420,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    sequence = gtk_gesture_single_get_current_sequence (GTK_GESTURE_SINGLE (gesture));
  
    if (gtk_gesture_get_sequence_state (GTK_GESTURE (gesture), sequence) == GTK_EVENT_SEQUENCE_CLAIMED)
-@@ -609,6 +681,7 @@
+@@ -609,6 +689,7 @@
    gobject_class->dispose = gtk_switch_dispose;
    gobject_class->finalize = gtk_switch_finalize;
  
@@ -2181,7 +2244,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  G_END_DECLS
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkwindow.c gtk-4.24.2/gtk/gtkwindow.c
 --- pristine-4.24.2/gtk/gtkwindow.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkwindow.c	2026-12-01 18:15:23.658205849 +0100
++++ gtk-4.24.2/gtk/gtkwindow.c	2026-12-01 18:57:53.327179694 +0100
 @@ -57,6 +57,16 @@
  #include "gtksnapshot.h"
  #include "gtktypebuiltins.h"
@@ -2199,7 +2262,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  #include "gtkwindowgroup.h"
  #include "gtkpopovermenubarprivate.h"
  #include "gtkcssboxesimplprivate.h"
-@@ -1816,6 +1826,113 @@
+@@ -1816,6 +1826,116 @@
    return TRUE;
  }
  
@@ -2239,9 +2302,12 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +  for (GtkWidget *w = picked; w != NULL && w != GTK_WIDGET (window);
 +       w = gtk_widget_get_parent (w))
 +    {
++      /* i pulsanti hanno il loro trascinamento dedicato in gtkbutton.c: se li
++       * deformasse anche questo gesto, due sorgenti scriverebbero sullo
++       * stesso stato e la deformazione sfarfallerebbe. */
 +      if (GTK_IS_RANGE (w) || GTK_IS_SCROLLBAR (w) || GTK_IS_SWITCH (w) ||
 +          GTK_IS_ENTRY (w) || GTK_IS_TEXT (w) || GTK_IS_PANED (w) ||
-+          GTK_IS_SCROLLED_WINDOW (w))
++          GTK_IS_SCROLLED_WINDOW (w) || GTK_IS_BUTTON (w))
 +        return NULL;
 +    }
 +
@@ -2313,7 +2379,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_window_init (GtkWindow *window)
  {
-@@ -1830,6 +1947,25 @@
+@@ -1830,6 +1950,25 @@
  
    gtk_widget_set_overflow (widget, GTK_OVERFLOW_HIDDEN);
  
