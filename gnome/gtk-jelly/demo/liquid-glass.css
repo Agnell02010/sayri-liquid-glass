@@ -1,0 +1,78 @@
+/* >>> PULSAR-LIQUID-GLASS v9 >>> */
+/* Solo la finestra della demo (.jelly-demo). La fisica (gelatina + molla) sta
+   in C nella GTK patchata; qui aggiungiamo l'aspetto e togliamo le dissolvenze
+   di stato del tema, che erano lo sfarfallio bianco<->vetro. */
+
+/* ---------------- LA LINEA ---------------- */
+
+/* Il colore della linea e del vetro lo mette la demo a runtime, leggendo
+   l'accent di GNOME (vedi loadAccentCss() in app.js): cosi' segue anche i
+   cambi fatti in Impostazioni. */
+
+/* ---------------- SLIDER / TOGGLE ---------------- */
+
+/* Una sola dissolvenza da spegnere: quella del tema su background e border
+   (100ms slider, 150ms pomello). Il vetro lo disegna il C al press, quindi non
+   c'e' nessun bianco<->vetro da interpolare. */
+
+.jelly-demo scale > trough > slider,
+.jelly-demo scale > trough > slider:hover,
+.jelly-demo scale > trough > slider:active,
+.jelly-demo scale.dragging > trough > slider,
+.jelly-demo scale.sliding > trough > slider {
+  transition: none;
+}
+
+/* Il toggle non ha regole nostre: aspetto, colori e transizioni sono quelli del
+   tema, sopra ci va solo il jiggle del pomello (molla in C). */
+
+/* ---------------- PISTA DELLO SLIDER, UN FILO PIU' SPESSA ---------------- */
+
+/* Vale per TUTTE le app (non e' limitata a .jelly-demo): la pista dello
+   slider/scale e' un pochino piu' cicciotta, non abbastanza da cambiare il
+   disegno dei temi. */
+scale.horizontal > trough {
+  min-height: 6px;
+}
+
+scale.vertical > trough {
+  min-width: 6px;
+}
+
+/* ---------------- BOTTONI (vetro pulito, niente velo) ---------------- */
+
+/* Vetro trasparente: niente gradiente bianco (era il "velo" lattiginoso).
+   Restano solo il filo luminoso e l'ombra; al press si accende il filo accent.
+   Niente transizioni (il tema ne ha 100ms su background/border). */
+
+.jelly-demo button:not(.flat):not(.titlebutton):not(.circular):not(.image-button):not(.suggested-action):not(.destructive-action):not(.opaque) {
+  transition: none;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background-color: rgba(255, 255, 255, 0.045);
+  background-image: none;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.jelly-demo button:not(.flat):not(.titlebutton):not(.circular):not(.image-button):not(.suggested-action):not(.destructive-action):not(.opaque):hover {
+  border-color: rgba(255, 255, 255, 0.30);
+  background-color: rgba(255, 255, 255, 0.075);
+}
+
+.jelly-demo button:not(.flat):not(.titlebutton):not(.circular):not(.image-button):not(.suggested-action):not(.destructive-action):not(.opaque):active,
+.jelly-demo button:not(.flat):not(.titlebutton):not(.circular):not(.image-button):not(.suggested-action):not(.destructive-action):not(.opaque):checked,
+.jelly-demo button:not(.flat):not(.titlebutton):not(.circular):not(.image-button):not(.suggested-action):not(.destructive-action):not(.opaque).keyboard-activating,
+.jelly-demo button.dragging {
+  border-color: rgba(255, 255, 255, 0.38);
+  background-color: rgba(255, 255, 255, 0.09);
+  background-image: none;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.30),
+    inset 1px 2px 1px -1px @accent_bg_color,
+    inset -1px -1px 1px -1px rgba(255, 255, 255, 0.90);
+}
+
+/* >>> end PULSAR-LIQUID-GLASS v9 >>> */

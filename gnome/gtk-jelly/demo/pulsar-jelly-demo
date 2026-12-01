@@ -1,0 +1,11 @@
+#!/bin/sh
+# Avvia la demo Pulsar Liquid Glass con la GTK patchata (molla + vetro).
+HERE=$(dirname "$(readlink -f "$0")")
+export LD_LIBRARY_PATH="$HOME/.local/gtk-jelly/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# Se il tema e' stato reinstallato, il blocco CSS sparisce: senza di lui il
+# pomello bianco ricopre il vetro. Lo rimettiamo prima di avviare.
+if ! grep -qs "PULSAR-LIQUID-GLASS" "$HOME/.config/gtk-4.0/gtk.css"; then
+    "$HERE/apply-liquid-glass.sh" >/dev/null 2>&1 || true
+fi
+exec gjs "$HERE/app.js" "$@"

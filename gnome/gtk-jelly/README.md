@@ -1,0 +1,155 @@
+# GTK Jelly — semaforo, slider e toggle
+
+Patch a **GTK 4.24.2** che mette la fisica "gelatina" dentro i widget e ridisegna
+slider e toggle, più il semaforo macOS con i pallini che si allungano quando li
+trascini. Il tutto vive in `~/.local/gtk-jelly/` (nessun `sudo`), e si attiva per
+tutta la sessione con una variabile d'ambiente: il resto della GTK di sistema non
+viene toccato.
+
+Il movimento non è un'animazione CSS: è una **molla per widget** (`GtkJellyState`
+in `gtkwidget.c`) integrata a ogni frame. Ogni widget ha una deformazione
+anisotropa propria, calcolata da stato reale (posizione, velocità, direzione del
+cursore), non da una curva fissa.
+
+## Cosa cambia
+
+| file | effetto |
+|---|---|
+| `gtkwidget.c` | la fisica: stato per widget, molla `k`/`c`, scivolamento, direzione come vettore, matrice anisotropa, clamp di sicurezza, snapshot a due passate, gesture `pulsar-elastic-drag` per qualsiasi widget |
+| `gtkwidgetprivate.h` | le dichiarazioni `_gtk_widget_jelly_*` |
+| `gtkbutton.c` | pallini del semaforo: press a 1.120, drag con stretch + scivolamento, simboli su tutti e tre all'hover, nessun simbolo durante il drag |
+| `gtkwindow.c` | gesture globale di trascinamento gommoso su ogni `GtkWindow`, con esclusioni |
+| `gtkwindowhandle.c` | un drag partito da un pallino **non** muove la finestra |
+| `gtkrange.c` | la capsula di vetro dello slider, disegnata in Cairo (`_gtk_pulsar_draw_glass_liquid`) |
+| `gtkscale.c` | classe `jelly-capsule` sugli slider, così il pomello del tema può essere nascosto |
+| `gtkswitch.c` | molla sul pomello del toggle, proporzionale alla velocità dello swipe |
+| `gtkcheckbutton.c`, `gtkentry.c` | molla al press/rilascio di checkbox e campi di testo |
+| `gtksettings.c` | carica `pulsar.css` e `pulsar-dark.css` a priorità `USER + 100/110` |
+| `gtkprivate.h` | `_gtk_pulsar_accent_color`, `_gtk_pulsar_draw_glass_liquid` |
+
+### La deformazione
+
+Lo stretch è scritto come matrice nella direzione del trascinamento, non come
+scala sugli assi:
+
+```
+M = s1 · u uᵀ + s2 · v vᵀ      (u = direzione, v = perpendicolare)
+```
+
+`u` è un **vettore filtrato**, non un angolo: attraversando il centro non esiste
+più il salto a ±π che rigirava il widget. Con `s2 = 1/√s1` l'area resta più o
+meno costante, quindi il pallino si allunga invece di gonfiarsi.
+
+### Perché il drag non ha lag
+
+Durante il trascinamento la scala viene **scritta direttamente** dal puntatore: la
+molla resta solo per il rilascio, dove deve rimbalzare. Con la molla anche nel
+drag la deformazione inseguiva il cursore con ~150 ms di ritardo (sembrava lag) e
+ogni evento di motion riazzzerava la direzione all'asse x, quindi l'asse doveva
+ricomporsi ogni volta.
+
+Al rilascio il perno resta quello del drag (riportarlo al centro di scatto
+spostava il widget di qualche pixel) e lo scivolamento torna a zero in ~120 ms
+senza rimbalzo.
+
+### Semaforo
+
+- **press** → 1.120 con molla `k=950` (scatto secco, come macOS);
+- **drag** → along `1 + dist/220` con tetto `1.22`, across `1/√along` (min 0.86),
+  scivolamento oltre 70 px fino a 6 px, perno che emerge dal centro nei primi
+  40 px: vicino al centro il pallino è come all'inizio;
+- **hover** → i simboli (×, −, freccia) compaiono su **tutti e tre** forzando
+  `GTK_STATE_FLAG_PRELIGHT` sui fratelli con classe `close`/`minimize`/`maximize`;
+- **drag** → nessun simbolo, e la finestra non si muove (il gesto capture del
+  bottone vince su quello della barra del titolo, anche nelle app libadwaita).
+
+## Installazione
+
+```bash
+./install.sh
+```
+
+Fa tutto in `$HOME`: scarica i sorgenti di GTK 4.24.2 in `~/.cache/gtk-jelly/`,
+applica la patch, compila con `prefix=~/.local/gtk-jelly`, installa
+`css/pulsar*.css` in `~/.config/gtk-4.0/`, la demo in
+`~/.local/share/gtk-jelly-demo/` e il file d'ambiente di sessione. Poi serve un
+**logout** (le app già aperte continuano a usare la GTK vecchia).
+
+A mano, l'equivalente:
+
+```bash
+mkdir -p ~/.cache/gtk-jelly && cd ~/.cache/gtk-jelly
+curl -fLO https://download.gnome.org/sources/gtk/4.24/gtk-4.24.2.tar.xz
+tar xf gtk-4.24.2.tar.xz && cd gtk-4.24.2
+patch -p1 < /path/al/repo/gnome/gtk-jelly/gtk-jelly-4.24.2.patch
+
+meson setup build --prefix="$HOME/.local/gtk-jelly" --buildtype=release \
+  -Dx11-backend=true -Dwayland-backend=true \
+  -Dmedia-gstreamer=disabled -Dprint-cpdb=disabled -Dprint-cups=disabled \
+  -Dvulkan=disabled -Dcloudproviders=disabled -Dsysprof=disabled \
+  -Dtracker=disabled -Dcolord=disabled -Daccesskit=disabled \
+  -Dintrospection=disabled -Ddocumentation=false -Dman-pages=false \
+  -Dscreenshots=false -Dbuild-demos=false -Dbuild-examples=false \
+  -Dbuild-tests=false -Dbuild-testsuite=false
+ninja -C build -j"$(nproc)" install
+```
+
+Per attivarla in tutta la sessione (una variabile, nessun file di sistema):
+
+```bash
+# ~/.config/environment.d/gtk-jelly.conf
+LD_LIBRARY_PATH=$HOME/.local/gtk-jelly/lib
+```
+
+`LD_LIBRARY_PATH` da solo basta per i lanci da terminale:
+
+```bash
+LD_LIBRARY_PATH=$HOME/.local/gtk-jelly/lib nautilus
+```
+
+Le app vanno **riavviate** dopo ogni rebuild: la lib è già mappata nel processo.
+
+## Il CSS
+
+`css/pulsar.css` non finisce in `~/.config/gtk-4.0/gtk.css` perché quello lo
+riscrive lo switcher del tema di GNOME: la GTK patchata lo carica da sé, a
+priorità più alta di `USER`, a ogni cambio di tema (chiaro/scuro compresi).
+
+Contiene solo tre cose: l'accent `#0086fd`, la pista dello slider un filo più
+spessa, e il **toggle sempre verde** (`#3cbe6e`) in chiaro e in scuro. Il pomello
+del tema viene nascosto proprio qui, perché la capsula la disegna il C.
+
+`css/liquid-glass.css` è invece il blocco vetro della demo (`.jelly-demo`), che
+`demo/apply-liquid-glass.sh` accoda ai `gtk.css` (config + temi MacTahoe).
+
+## Demo
+
+```bash
+~/.local/share/gtk-jelly-demo/pulsar-jelly-demo     # oppure: pulsar-jelly-demo
+```
+
+Mostra slider, toggle, checkbox, bottone e un chip trascinabile con la fisica
+vera. `debug-demo.sh` rilancia la demo con `PULSAR_DEBUG=1` e scrive ogni frame
+(`TICK`, `DOT`, `RELEASE`) in `debug.log`: è così che sono stati trovati i difetti
+del drag, invece che a occhio.
+
+## Ripristino
+
+```bash
+rm ~/.config/environment.d/gtk-jelly.conf   # e togli il export da ~/.profile
+rm ~/.config/gtk-4.0/pulsar.css ~/.config/gtk-4.0/pulsar-dark.css
+rm -rf ~/.local/gtk-jelly ~/.local/share/gtk-jelly-demo
+```
+
+Le app tornano alla GTK di sistema al primo riavvio.
+
+## Note
+
+- La patch è per **4.24.2** esatta (12 file, ~2470 righe di diff): su un'altra
+  versione va rifatta, non è un set di opzioni.
+- Build verificata senza warning (`ninja install`, EXIT 0); la fisica è stata
+  misurata con una sonda che legge lo stato reale della lib installata
+  (scala applicata subito, asse non resettato, `sag` 0.90 in rotazione,
+  scivolamento 6 px → 0 in ~120 ms).
+- Su Wayland non c'è modo di fare screenshot di sistema né di iniettare input
+  senza root: la verifica visiva è per forza manuale.
