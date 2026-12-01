@@ -1422,7 +1422,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    klass->activate = gtk_switch_activate;
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkwidget.c gtk-4.24.2/gtk/gtkwidget.c
 --- pristine-4.24.2/gtk/gtkwidget.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkwidget.c	2026-12-01 18:18:19.051233812 +0100
++++ gtk-4.24.2/gtk/gtkwidget.c	2026-12-01 19:14:33.316629318 +0100
 @@ -779,10 +779,30 @@
  {
    GtkWidget *child;
@@ -2077,7 +2077,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  /**
   * gtk_widget_snapshot_child:
   * @widget: a widget
-@@ -12646,18 +13260,91 @@
+@@ -12646,18 +13260,96 @@
    if (!priv->render_node)
      return;
  
@@ -2133,8 +2133,13 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +           * la deformazione disegnata non supera il progetto (1.26x lungo,
 +           * 0.86x di traverso). Serve a impedire i "pallini giganti" visti in
 +           * registrazione quando due sorgenti sommano la loro scala. */
++          /* Il tetto di s2 era 1.04 e tagliava la crescita di traverso: il
++           * toggle, che chiede 1.32, si vedeva solo 1.20 x 1.04 (cioe' piu'
++           * "basso" di quanto fosse chiesto). I pallini del semaforo non sono
++           * toccati: il loro across e' <= 1.0, quindi non arriva mai al tetto.
++           */
 +          s1 = CLAMP (jsx * sag, 0.72, 1.26);
-+          s2 = CLAMP (jsy * sag, 0.86, 1.04);
++          s2 = CLAMP (jsy * sag, 0.86, 1.36);
 +          xx = s1 * ux * ux + s2 * uy * uy;
 +          yx = (s1 - s2) * ux * uy;
 +          yy = s1 * uy * uy + s2 * ux * ux;
