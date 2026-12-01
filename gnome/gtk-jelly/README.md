@@ -59,6 +59,12 @@ bounce 0.40, e durante il trascinamento l'offset passa per una resistenza
 −1.5% di traverso. Una versione precedente arrivava al +16% su qualsiasi widget
 della finestra ed era quella che faceva "muovere tutto strano".
 
+La direzione è sempre uno dei due **assi** (quello dominante del tiro), mai
+obliqua: con una direzione a 45° la matrice anisotropa ha i termini fuori
+diagonale non nulli, e un rettangolo diventa un parallelogramma — si vede come
+un'inclinazione. Sugli assi il taglio è esattamente zero e il pulsante si
+allunga e basta.
+
 ### Semaforo
 
 - **press** → 1.120 con molla `k=950` (scatto secco, come macOS);

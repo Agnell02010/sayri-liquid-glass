@@ -1,6 +1,6 @@
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkbutton.c gtk-4.24.2/gtk/gtkbutton.c
 --- pristine-4.24.2/gtk/gtkbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-01 19:23:37.633224295 +0100
++++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-01 19:31:45.317661813 +0100
 @@ -72,6 +72,9 @@
  #include "gtkactionhelperprivate.h"
  #include "gtkbuildable.h"
@@ -93,7 +93,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static gboolean
-@@ -451,6 +498,219 @@
+@@ -451,6 +498,232 @@
    priv->child_type = child_type;
  }
  
@@ -177,7 +177,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +                      GtkWidget                *widget)
 +{
 +  graphene_point_t *press;
-+  double dx, dy, dist, over, angle, along, across;
++  double dx, dy, over, angle, along, across;
 +
 +  if (pulsar_button_is_dot (widget))
 +    return;
@@ -188,19 +188,32 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +
 +  dx = x - press->x;
 +  dy = y - press->y;
-+  dist = sqrt (dx * dx + dy * dy);
 +
-+  if (dist < 6.0)
++  /* SOLO ASSI. Con una direzione obliqua la matrice anisotropa ha i termini
++   * fuori diagonale non nulli e un rettangolo diventa un parallelogramma:
++   * si vede come se il pulsante si "inclinasse". Qui si prende l'asse
++   * dominante del tiro e si stira solo quello: niente taglio, il pulsante si
++   * allunga e basta. */
++  if (fabs (dx) >= fabs (dy))
++    {
++      over = fabs (dx);
++      angle = dx >= 0 ? 0.0 : G_PI;
++    }
++  else
++    {
++      over = fabs (dy);
++      angle = dy >= 0 ? G_PI_2 : -G_PI_2;
++    }
++
++  if (over < 6.0)
 +    return;
-+
-+  angle = atan2 (dy, dx);
 +
 +  /* Come il platter di iOS: la resistenza smorza l'offset (la costante
 +   * 0.015 e' tutta li') e lo stiramento resta di pochi punti percentuali.
-+   * Massimo qui: 3% lungo la direzione del tiro, 1.5% di assottigliamento di
++   * Massimo qui: 3% lungo l'asse del tiro, 1.5% di assottigliamento di
 +   * traverso. Prima arrivava al 16% ed era questo che faceva "muovere tutto
 +   * strano". */
-+  over = dist - 6.0;
++  over = over - 6.0;
 +  over = over / (1.0 + over * 0.015);
 +
 +  along = 1.0 + MIN (over * 0.075, 3.0) / 100.0;
@@ -313,7 +326,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_button_init (GtkButton *button)
  {
-@@ -473,6 +733,26 @@
+@@ -473,6 +746,26 @@
    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (priv->gesture), GTK_PHASE_CAPTURE);
    gtk_widget_add_controller (GTK_WIDGET (button), GTK_EVENT_CONTROLLER (priv->gesture));
  
