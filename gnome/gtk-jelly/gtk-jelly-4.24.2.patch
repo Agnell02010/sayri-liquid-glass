@@ -1,6 +1,6 @@
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkbutton.c gtk-4.24.2/gtk/gtkbutton.c
 --- pristine-4.24.2/gtk/gtkbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-01 18:57:51.499176621 +0100
++++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-01 19:23:37.633224295 +0100
 @@ -72,6 +72,9 @@
  #include "gtkactionhelperprivate.h"
  #include "gtkbuildable.h"
@@ -30,7 +30,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  click_pressed_cb (GtkGestureClick *gesture,
                    guint            n_press,
-@@ -358,6 +364,25 @@
+@@ -358,6 +364,28 @@
  
    if (!priv->activate_timeout)
      priv->button_down = TRUE;
@@ -51,12 +51,15 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +      press->y = y;
 +      g_object_set_data_full (G_OBJECT (widget), "-pulsar-press", press, g_free);
 +
-+      _gtk_widget_jelly_pull_at (widget, 1.060, 1.060, 0.5, 0.5, 950.0, 18.0);
++      /* Molla di pressione presa dal platter di iOS: 320 ms, bounce 0.37
++       * (cioe' zeta ~0.63), target 1.045. Si allarga appena e si assesta,
++       * senza il "pop" secco di prima. */
++      _gtk_widget_jelly_pull_at (widget, 1.045, 1.045, 0.5, 0.5, 385.0, 25.0);
 +    }
  }
  
  static void
-@@ -370,6 +395,16 @@
+@@ -370,6 +398,17 @@
    GtkButton *button = GTK_BUTTON (widget);
  
    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
@@ -68,12 +71,13 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +   * il gesto di drag, non questo. */
 +  if (!(pulsar_button_is_dot (widget) &&
 +        g_object_get_data (G_OBJECT (widget), "-pulsar-dot-dragging") != NULL))
-+    _gtk_widget_jelly_pull (widget, 1.0, 1.0, 520.0, 12.0);
++    /* rilascio iOS: 360 ms, bounce 0.40 -> zeta ~0.60 */
++    _gtk_widget_jelly_pull (widget, 1.0, 1.0, 305.0, 21.0);
 +
    gtk_button_do_release (button,
                           gtk_widget_is_sensitive (GTK_WIDGET (button)) &&
                           gtk_widget_contains (widget, x, y));
-@@ -385,7 +420,15 @@
+@@ -385,7 +424,15 @@
    if (priv->activate_timeout)
      gtk_button_finish_activate (button, FALSE);
  
@@ -85,11 +89,11 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +      g_object_get_data (G_OBJECT (button), "-pulsar-dot-dragging") != NULL)
 +    return;
 +
-+  _gtk_widget_jelly_pull (GTK_WIDGET (button), 1.0, 1.0, 560.0, 14.0);
++  _gtk_widget_jelly_pull (GTK_WIDGET (button), 1.0, 1.0, 305.0, 21.0);
  }
  
  static gboolean
-@@ -451,6 +494,213 @@
+@@ -451,6 +498,219 @@
    priv->child_type = child_type;
  }
  
@@ -173,7 +177,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +                      GtkWidget                *widget)
 +{
 +  graphene_point_t *press;
-+  double dx, dy, dist, angle, along, across;
++  double dx, dy, dist, over, angle, along, across;
 +
 +  if (pulsar_button_is_dot (widget))
 +    return;
@@ -191,10 +195,16 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +
 +  angle = atan2 (dy, dx);
 +
-+  /* da 1.06 (il press) fino a 1.16 dopo 22 px di trascinamento, con l'area
-+   * che resta quella del press: 1.06^2 / along */
-+  along = CLAMP (1.060 + dist / 220.0, 1.060, 1.160);
-+  across = CLAMP (1.1236 / along, 0.965, 1.060);
++  /* Come il platter di iOS: la resistenza smorza l'offset (la costante
++   * 0.015 e' tutta li') e lo stiramento resta di pochi punti percentuali.
++   * Massimo qui: 3% lungo la direzione del tiro, 1.5% di assottigliamento di
++   * traverso. Prima arrivava al 16% ed era questo che faceva "muovere tutto
++   * strano". */
++  over = dist - 6.0;
++  over = over / (1.0 + over * 0.015);
++
++  along = 1.0 + MIN (over * 0.075, 3.0) / 100.0;
++  across = 1.0 - (along - 1.0) * 0.5;
 +
 +  _gtk_widget_jelly_pull_dir (widget, along, across, angle, 0.0, 0.5, 0.5, 300.0, 26.0);
 +}
@@ -303,7 +313,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_button_init (GtkButton *button)
  {
-@@ -473,6 +723,26 @@
+@@ -473,6 +733,26 @@
    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (priv->gesture), GTK_PHASE_CAPTURE);
    gtk_widget_add_controller (GTK_WIDGET (button), GTK_EVENT_CONTROLLER (priv->gesture));
  
@@ -1422,7 +1432,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    klass->activate = gtk_switch_activate;
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkwidget.c gtk-4.24.2/gtk/gtkwidget.c
 --- pristine-4.24.2/gtk/gtkwidget.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkwidget.c	2026-12-01 19:14:33.316629318 +0100
++++ gtk-4.24.2/gtk/gtkwidget.c	2026-12-01 19:22:45.646632181 +0100
 @@ -779,10 +779,30 @@
  {
    GtkWidget *child;
@@ -1487,7 +1497,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static GskRenderNode *
  gtk_widget_create_render_node (GtkWidget   *widget,
                                 GtkSnapshot *snapshot)
-@@ -12602,6 +12633,589 @@
+@@ -12602,6 +12633,548 @@
      }
  }
  
@@ -1805,47 +1815,6 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +  gtk_widget_queue_draw (widget);
 +}
 +
-+
-+
-+/* Pulsar: lo stesso trascinamento gommoso, ma per un widget qualsiasi.
-+ * Deformazione volutamente leggera (max 1.28x) e scivolamento solo se si tira
-+ * molto: e' un effetto, non deve stravolgere il layout. */
-+void
-+_gtk_widget_pulsar_elastic_drag (GtkWidget *widget,
-+                                 double     offset_x,
-+                                 double     offset_y)
-+{
-+  double dist, angle, along, slide;
-+  double w, h, r, ax, ay;
-+
-+  if (widget == NULL)
-+    return;
-+
-+  dist = sqrt (offset_x * offset_x + offset_y * offset_y);
-+
-+  if (dist < 8.0)
-+    return;
-+
-+  angle = atan2 (offset_y, offset_x);
-+  along = CLAMP (1.0 + dist / 450.0, 1.0, 1.12);
-+  slide = dist > 90.0 ? MIN ((dist - 90.0) * 0.04, 4.0) : 0.0;
-+
-+  w = gtk_widget_get_width (widget);
-+  h = gtk_widget_get_height (widget);
-+  r = MIN (w, h) / 2.0;
-+  ax = w > 0 ? (w / 2.0 - r * cos (angle)) / w : 0.5;
-+  ay = h > 0 ? (h / 2.0 - r * sin (angle)) / h : 0.5;
-+
-+  _gtk_widget_jelly_pull_dir (widget,
-+                              along,
-+                              CLAMP (1.0 / sqrt (along), 0.92, 1.0),
-+                              angle,
-+                              slide,
-+                              CLAMP (ax, 0.0, 1.0),
-+                              CLAMP (ay, 0.0, 1.0),
-+                              300.0, 26.0);
-+}
-+
 +void
 +_gtk_widget_jelly_pull_dir (GtkWidget *widget,
 +                            double     along,
@@ -2077,7 +2046,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  /**
   * gtk_widget_snapshot_child:
   * @widget: a widget
-@@ -12646,18 +13260,96 @@
+@@ -12646,18 +13219,96 @@
    if (!priv->render_node)
      return;
  
@@ -2187,8 +2156,8 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  /**
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkwidgetprivate.h gtk-4.24.2/gtk/gtkwidgetprivate.h
 --- pristine-4.24.2/gtk/gtkwidgetprivate.h	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkwidgetprivate.h	2026-12-01 17:35:49.669537293 +0100
-@@ -474,4 +474,50 @@
++++ gtk-4.24.2/gtk/gtkwidgetprivate.h	2026-12-01 19:22:45.649264684 +0100
+@@ -474,4 +474,46 @@
  void gtk_widget_set_accessible_role (GtkWidget        *self,
                                       GtkAccessibleRole role);
  
@@ -2233,175 +2202,8 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +
 +double _gtk_widget_jelly_get_sag (GtkWidget *widget);
 +
-+void _gtk_widget_pulsar_elastic_drag (GtkWidget *widget,
-+                                      double     offset_x,
-+                                      double     offset_y);
-+
 +
  G_END_DECLS
-diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkwindow.c gtk-4.24.2/gtk/gtkwindow.c
---- pristine-4.24.2/gtk/gtkwindow.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkwindow.c	2026-12-01 18:57:53.327179694 +0100
-@@ -57,6 +57,16 @@
- #include "gtksnapshot.h"
- #include "gtktypebuiltins.h"
- #include "gtkwidgetprivate.h"
-+#include "gtkgesturedrag.h"
-+#include "gtkrange.h"
-+#include "gtkswitch.h"
-+#include "gtkentry.h"
-+#include "gtktext.h"
-+#include "gtkpaned.h"
-+#include "gtkscrolledwindow.h"
-+#include "gtkscrollbar.h"
-+#include "gtklabel.h"
-+#include "gtkimage.h"
- #include "gtkwindowgroup.h"
- #include "gtkpopovermenubarprivate.h"
- #include "gtkcssboxesimplprivate.h"
-@@ -1816,6 +1826,116 @@
-   return TRUE;
- }
- 
-+
-+/* ===================== Pulsar elastic drag (globale) =====================
-+ * Il trascinamento gommoso vale per QUALSIASI widget della finestra, non solo
-+ * per i pallini. Il gesto sta in fase capture e non rivendica la sequenza:
-+ * quindi non "ruba" il click ne' il drag a chi lo gestisce davvero. Parte solo
-+ * dopo la soglia di trascinamento, mai su un semplice click.
-+ */
-+typedef struct
-+{
-+  GtkWidget *target;
-+  gboolean   engaged;
-+} PulsarElasticDrag;
-+
-+static GtkWidget *
-+pulsar_elastic_target_at (GtkWindow *window,
-+                          double     x,
-+                          double     y)
-+{
-+  GtkWidget *picked;
-+
-+  picked = gtk_widget_pick (GTK_WIDGET (window), x, y, GTK_PICK_DEFAULT);
-+
-+  /* testo e icone non si deformano da soli: si risale al controllo che li
-+   * contiene, altrimenti si vedrebbe il testo allungarsi da solo. */
-+  while (picked != NULL && (GTK_IS_LABEL (picked) || GTK_IS_IMAGE (picked)))
-+    picked = gtk_widget_get_parent (picked);
-+
-+  if (picked == NULL || picked == GTK_WIDGET (window))
-+    return NULL;
-+
-+  /* Chi trascina per mestiere non va deformato: slider e scrollbar hanno il
-+   * loro drag (la pillola spariva/sfarfallava), gli switch hanno lo swipe, il
-+   * testo la selezione, e dentro uno scrolled window si scrolla. */
-+  for (GtkWidget *w = picked; w != NULL && w != GTK_WIDGET (window);
-+       w = gtk_widget_get_parent (w))
-+    {
-+      /* i pulsanti hanno il loro trascinamento dedicato in gtkbutton.c: se li
-+       * deformasse anche questo gesto, due sorgenti scriverebbero sullo
-+       * stesso stato e la deformazione sfarfallerebbe. */
-+      if (GTK_IS_RANGE (w) || GTK_IS_SCROLLBAR (w) || GTK_IS_SWITCH (w) ||
-+          GTK_IS_ENTRY (w) || GTK_IS_TEXT (w) || GTK_IS_PANED (w) ||
-+          GTK_IS_SCROLLED_WINDOW (w) || GTK_IS_BUTTON (w))
-+        return NULL;
-+    }
-+
-+  /* i pallini del semaforo hanno gia' il loro trascinamento dedicato */
-+  if (gtk_widget_has_css_class (picked, "close") ||
-+      gtk_widget_has_css_class (picked, "minimize") ||
-+      gtk_widget_has_css_class (picked, "maximize"))
-+    return NULL;
-+
-+  return picked;
-+}
-+
-+static void
-+pulsar_elastic_drag_begin (GtkGestureDrag *gesture,
-+                           double          start_x,
-+                           double          start_y,
-+                           GtkWindow      *window)
-+{
-+  PulsarElasticDrag *data = g_object_get_data (G_OBJECT (gesture),
-+                                               "-pulsar-elastic-drag");
-+
-+  data->target = pulsar_elastic_target_at (window, start_x, start_y);
-+  data->engaged = FALSE;
-+}
-+
-+static void
-+pulsar_elastic_drag_update (GtkGestureDrag *gesture,
-+                            double          offset_x,
-+                            double          offset_y,
-+                            GtkWindow      *window)
-+{
-+  PulsarElasticDrag *data = g_object_get_data (G_OBJECT (gesture),
-+                                               "-pulsar-elastic-drag");
-+
-+  if (data->target == NULL)
-+    return;
-+
-+  /* niente effetto se e' solo un click: serve un vero trascinamento */
-+  if (offset_x * offset_x + offset_y * offset_y < 64.0)
-+    return;
-+
-+  data->engaged = TRUE;
-+  _gtk_widget_pulsar_elastic_drag (data->target, offset_x, offset_y);
-+}
-+
-+static void
-+pulsar_elastic_drag_end (GtkGestureDrag *gesture,
-+                         double          offset_x,
-+                         double          offset_y,
-+                         GtkWindow      *window)
-+{
-+  PulsarElasticDrag *data = g_object_get_data (G_OBJECT (gesture),
-+                                               "-pulsar-elastic-drag");
-+
-+  if (data->target != NULL && data->engaged)
-+    {
-+      double ax = 0.5, ay = 0.5;
-+
-+      /* stesso perno del drag: riportarlo al centro di colpo spostava il
-+       * widget di qualche pixel nell'istante del rilascio */
-+      _gtk_widget_jelly_get_anchor (data->target, &ax, &ay);
-+      _gtk_widget_jelly_pull_at (data->target, 1.0, 1.0, ax, ay, 300.0, 8.0);
-+    }
-+
-+  data->target = NULL;
-+  data->engaged = FALSE;
-+}
-+
- static void
- gtk_window_init (GtkWindow *window)
- {
-@@ -1830,6 +1950,25 @@
- 
-   gtk_widget_set_overflow (widget, GTK_OVERFLOW_HIDDEN);
- 
-+  {
-+    GtkGesture *elastic = gtk_gesture_drag_new ();
-+    PulsarElasticDrag *data = g_new0 (PulsarElasticDrag, 1);
-+
-+    gtk_event_controller_set_static_name (GTK_EVENT_CONTROLLER (elastic),
-+                                          "pulsar-elastic-drag");
-+    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (elastic),
-+                                                GTK_PHASE_CAPTURE);
-+    g_object_set_data_full (G_OBJECT (elastic), "-pulsar-elastic-drag",
-+                            data, g_free);
-+    g_signal_connect (elastic, "drag-begin",
-+                      G_CALLBACK (pulsar_elastic_drag_begin), window);
-+    g_signal_connect (elastic, "drag-update",
-+                      G_CALLBACK (pulsar_elastic_drag_update), window);
-+    g_signal_connect (elastic, "drag-end",
-+                      G_CALLBACK (pulsar_elastic_drag_end), window);
-+    gtk_widget_add_controller (widget, GTK_EVENT_CONTROLLER (elastic));
-+  }
-+
-   priv->title = NULL;
-   priv->geometry_info = NULL;
-   priv->focus_widget = NULL;
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkwindowhandle.c gtk-4.24.2/gtk/gtkwindowhandle.c
 --- pristine-4.24.2/gtk/gtkwindowhandle.c	2026-11-22 18:37:38.000000000 +0100
 +++ gtk-4.24.2/gtk/gtkwindowhandle.c	2026-12-01 17:21:45.132875150 +0100

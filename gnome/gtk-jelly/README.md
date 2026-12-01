@@ -15,10 +15,9 @@ cursore), non da una curva fissa.
 
 | file | effetto |
 |---|---|
-| `gtkwidget.c` | la fisica: stato per widget, molla `k`/`c`, scivolamento, direzione come vettore, matrice anisotropa, clamp di sicurezza, snapshot a due passate, gesture `pulsar-elastic-drag` per qualsiasi widget |
+| `gtkwidget.c` | la fisica: stato per widget, molla `k`/`c`, scivolamento, direzione come vettore, matrice anisotropa, clamp di sicurezza, snapshot a due passate |
 | `gtkwidgetprivate.h` | le dichiarazioni `_gtk_widget_jelly_*` |
-| `gtkbutton.c` | pallini del semaforo: press a 1.120, drag con stretch + scivolamento, simboli su tutti e tre all'hover, nessun simbolo durante il drag; gli altri pulsanti si allargano a 1.060 e si allungano appena (max 1.16) se li trascini tenendoli premuti |
-| `gtkwindow.c` | gesture globale di trascinamento gommoso su ogni `GtkWindow`, con esclusioni |
+| `gtkbutton.c` | pallini del semaforo: press a 1.120, drag con stretch + scivolamento, simboli su tutti e tre all'hover, nessun simbolo durante il drag; gli altri pulsanti si allargano a 1.045 e, trascinati da premuti, si allungano al massimo del 3% |
 | `gtkwindowhandle.c` | un drag partito da un pallino **non** muove la finestra |
 | `gtkrange.c` | la capsula di vetro dello slider, disegnata in Cairo (`_gtk_pulsar_draw_glass_liquid`) |
 | `gtkscale.c` | classe `jelly-capsule` sugli slider, così il pomello del tema può essere nascosto |
@@ -51,6 +50,14 @@ ricomporsi ogni volta.
 Al rilascio il perno resta quello del drag (riportarlo al centro di scatto
 spostava il widget di qualche pixel) e lo scivolamento torna a zero in ~120 ms
 senza rimbalzo.
+
+Il drag non è globale: vale **solo per i pulsanti** (e per i pallini del
+semaforo). Sui pulsanti le misure sono quelle del platter di iOS, molto più
+piccole: target di press 1.045 con molla 320 ms / bounce 0.37, rilascio 360 ms /
+bounce 0.40, e durante il trascinamento l'offset passa per una resistenza
+(`o / (1 + o·0.015)`) che lascia al massimo **+3%** lungo la direzione del tiro e
+−1.5% di traverso. Una versione precedente arrivava al +16% su qualsiasi widget
+della finestra ed era quella che faceva "muovere tutto strano".
 
 ### Semaforo
 
