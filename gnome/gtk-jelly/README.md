@@ -22,7 +22,7 @@ cursore), non da una curva fissa.
 | `gtkwindowhandle.c` | un drag partito da un pallino **non** muove la finestra |
 | `gtkrange.c` | la capsula di vetro dello slider, disegnata in Cairo (`_gtk_pulsar_draw_glass_liquid`) |
 | `gtkscale.c` | classe `jelly-capsule` sugli slider, così il pomello del tema può essere nascosto |
-| `gtkswitch.c` | molla sul toggle, piccola: il "pomello" è metà pista, quindi 1.07 al press e max ~1.15 durante lo swipe |
+| `gtkswitch.c` | molla sul pomello del toggle (1.20 × 1.32 al press), proporzionale alla velocità dello swipe |
 | `gtkcheckbutton.c`, `gtkentry.c` | molla al press/rilascio di checkbox e campi di testo |
 | `gtksettings.c` | carica `pulsar.css` e `pulsar-dark.css` a priorità `USER + 100/110` |
 | `gtkprivate.h` | `_gtk_pulsar_accent_color`, `_gtk_pulsar_draw_glass_liquid` |

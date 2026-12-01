@@ -1283,7 +1283,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  const cairo_font_options_t *
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkswitch.c gtk-4.24.2/gtk/gtkswitch.c
 --- pristine-4.24.2/gtk/gtkswitch.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkswitch.c	2026-12-01 18:55:43.846986071 +0100
++++ gtk-4.24.2/gtk/gtkswitch.c	2026-12-01 19:05:43.772194163 +0100
 @@ -76,6 +76,7 @@
  #include "gtkswitch.h"
  
@@ -1329,28 +1329,22 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  gtk_switch_click_gesture_pressed (GtkGestureClick *gesture,
                                    int              n_press,
                                    double           x,
-@@ -228,6 +245,20 @@
+@@ -228,6 +245,14 @@
  {
    graphene_rect_t switch_bounds;
  
 +  /* jelly: the handle gives under the finger, no matter where the press lands
-+   * (handle or track background).
-+   *
-+   * Attenzione: `slider` non e' il pomello, e' META' PISTA
-+   * (gtk_switch_allocate gli da' width/2 x height) e il pomello e' il suo
-+   * background con dei margini. Gonfiarlo del 32% lo faceva uscire dalla
-+   * pista: dentro una riga di impostazioni sembrava rotto. Qui si allarga
-+   * appena, in modo uniforme. */
++   * (handle or track background) */
 +  self->jelly_last_time = 0;
 +  self->jelly_last_offset = 0.0;
 +  self->jelly_last_speed = 0.0;
-+  _gtk_widget_jelly_pull (self->slider, 1.070, 1.070, 900.0, 20.0);
++  _gtk_widget_jelly_pull (self->slider, 1.200, 1.320, 700.0, 8.0);
 +
 +
    if (!gtk_widget_compute_bounds (GTK_WIDGET (self), GTK_WIDGET (self), &switch_bounds))
      return;
  
-@@ -250,6 +281,11 @@
+@@ -250,6 +275,11 @@
  
    sequence = gtk_gesture_single_get_current_sequence (GTK_GESTURE_SINGLE (gesture));
  
@@ -1362,7 +1356,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    if (gtk_widget_contains (GTK_WIDGET (self), x, y) &&
        gtk_gesture_handles_sequence (GTK_GESTURE (gesture), sequence))
      {
-@@ -269,6 +305,46 @@
+@@ -269,6 +299,44 @@
  
    width = gtk_widget_get_width (widget);
  
@@ -1399,17 +1393,15 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +      double s;
 +      if (t > 1.0)
 +        t = 1.0;
-+      /* Stessa misura del press: pochi punti percentuali. Prima arrivava a
-+       * 1.50 x 1.19 su mezza pista, cioe' un pomello che sbordava. */
-+      s = 0.015 + 0.065 * t;
-+      _gtk_widget_jelly_pull (self->slider, 1.070 + s, 1.070 - s * 0.45, 900.0, 18.0);
++      s = 0.050 + 0.320 * t;
++      _gtk_widget_jelly_pull (self->slider, 1.18 + s, 1.32 - s * 0.62, 820.0, 10.0);
 +    }
 +  }
 +
    if (direction == GTK_PAN_DIRECTION_LEFT)
      offset = -offset;
  
-@@ -295,6 +371,10 @@
+@@ -295,6 +363,10 @@
    GdkEventSequence *sequence;
    gboolean active;
  
@@ -1420,7 +1412,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    sequence = gtk_gesture_single_get_current_sequence (GTK_GESTURE_SINGLE (gesture));
  
    if (gtk_gesture_get_sequence_state (GTK_GESTURE (gesture), sequence) == GTK_EVENT_SEQUENCE_CLAIMED)
-@@ -609,6 +689,7 @@
+@@ -609,6 +681,7 @@
    gobject_class->dispose = gtk_switch_dispose;
    gobject_class->finalize = gtk_switch_finalize;
  
