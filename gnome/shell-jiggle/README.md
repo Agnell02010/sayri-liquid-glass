@@ -50,7 +50,8 @@ parte 26 px più in alto e al 94%, scende con `EASE_OUT_CUBIC`, e appena
 atterra fa il suo jiggle (leading `y`, `swap: true`): il primo della lista
 (cima, poi a scalare) è anche il primo a vibrare. `_enterActors` è già in
 ordine sinistra→destra, alto→basso, quindi l'indice `i` è l'ordine della
-cascata; `enterStep: 30` dà 30 ms tra un pezzo e il successivo.
+cascata; `enterStep: 14` dà 14 ms tra un pezzo e il successivo (240 ms di
+caduta): a 30 ms lo stacco si vedeva troppo e la cascata sembrava a scatti.
 
 Prima il jiggle era **un solo colpo sul pannello** intero: tutti i pezzi si
 muovevano insieme e sembrava che "ballassero tutti".
@@ -73,16 +74,22 @@ che chiama `startDragAt` / `dragTo` / `endDrag` — le tre funzioni patchate).
   traverso (in diagonale si stirano entrambi gli assi);
 
   ```js
-  const pull = Math.min(len, 80) / 80;            // 0 → 1 in 80 px
+  const speed = hypot(vx, vy);                        // px/s
+  const pull += (min(1, speed / 1100) − pull) * (cresce ? 0.55 : 0.28);
   const s = 0.18 * pull;
-  scale_x = 1.04 + s * (ux − 0.35·uy);
-  scale_y = 1.04 + s * (uy − 0.35·ux);
+  scale_x = 1 + s * (ux − 0.35·uy);
+  scale_y = 1 + s * (uy − 0.35·ux);
   ```
 
+Segue la **velocità** della mano, non la distanza: se ti fermi con il dito
+ancora giù il blocco **torna della sua forma** (era il difetto: "lo sposto di
+lato e da fermo rimane così"). Il calo ha un suo timer da 16 ms (`decayPull`),
+non dipende da un altro evento del puntatore; `pull` sale con 0.55 e scende con
+0.28 per frame, così non è appiccicoso.
+
 La scala si scrive **dopo** `updateTarget()` (che tocca il layout), così niente
-la cancella nel frame successivo — era il motivo per cui la deformazione non
-si vedeva. Ottanta pixel invece di 140: anche un trascinamento corto deforma
-come nel demo.
+la cancella nel frame successivo — era l'altro motivo per cui la deformazione
+non si vedeva.
 
 - al rilascio il blocco torna **esattamente** alla forma di partenza: scala 1 su
   entrambi gli assi, perno di nuovo `(0.5, 0.5)`, transizioni azzerate — niente
@@ -96,16 +103,19 @@ Misure della formula:
 
 | trascinamento | scala x | scala y |
 | --- | --- | --- |
-| presa (0 px) | 1.0400 | 1.0400 |
-| 20 px orizzontale | 1.0850 | 1.0243 |
-| 45 px orizzontale | 1.1413 | 1.0046 |
-| 80 px orizzontale | 1.2200 | 0.9770 |
-| 80 px verticale | 0.9770 | 1.2200 |
-| 80 px diagonale | 1.1227 | 1.1227 |
+| velocità della mano | scala (lungo la corsa) |
+| --- | --- |
+| fermo | 1.000 |
+| 600 px/s | 1.054 |
+| 1100 px/s o più | 1.123 |
 
-Verificato sulla shell vera (headless) chiamando le funzioni del drag:
-trascinamento di 45 px → `1.137 × 1.018`, che tiene anche dopo un secondo;
-al rilascio `1.000 × 1.000` e il layout salvato non cambia (stesso md5).
+Verificato sulla shell vera (headless) chiamando le stesse funzioni del drag:
+colpo veloce di 60 px → `1.092 × 0.982`, e con la mano ferma scende a
+`1.007` dopo 150 ms e a `1.000` dopo 350 ms; al rilascio `1.000 × 1.000`.
+
+**Attenzione**: `endDrag()` scrive il layout nel GSettings. Nei test va sempre
+riportato il blocco al suo punto di partenza prima di `end()`, oppure il layout
+salvato cambia (è successo, ed è stato ripristinato: md5 identico all'originale).
 
 ## 3. Pressione trattenuta
 
