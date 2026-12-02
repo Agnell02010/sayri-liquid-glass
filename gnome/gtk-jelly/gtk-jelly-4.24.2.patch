@@ -1,6 +1,6 @@
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkbutton.c gtk-4.24.2/gtk/gtkbutton.c
 --- pristine-4.24.2/gtk/gtkbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-01 19:31:45.317661813 +0100
++++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 10:48:02.068254595 +0100
 @@ -72,6 +72,9 @@
  #include "gtkactionhelperprivate.h"
  #include "gtkbuildable.h"
@@ -59,7 +59,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static void
-@@ -370,6 +398,17 @@
+@@ -370,6 +398,24 @@
    GtkButton *button = GTK_BUTTON (widget);
  
    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
@@ -71,13 +71,20 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +   * il gesto di drag, non questo. */
 +  if (!(pulsar_button_is_dot (widget) &&
 +        g_object_get_data (G_OBJECT (widget), "-pulsar-dot-dragging") != NULL))
-+    /* rilascio iOS: 360 ms, bounce 0.40 -> zeta ~0.60 */
-+    _gtk_widget_jelly_pull (widget, 1.0, 1.0, 305.0, 21.0);
++    {
++      /* rilascio iOS: 360 ms, bounce 0.40 -> zeta ~0.60. Con il perno dove si
++       * trova: riportarlo al centro spostava il pulsante di lato, e lo
++       * scivolamento deve tornare a zero con la molla, non di scatto. */
++      double ax = 0.5, ay = 0.5;
++
++      _gtk_widget_jelly_get_anchor (widget, &ax, &ay);
++      _gtk_widget_jelly_pull_at (widget, 1.0, 1.0, ax, ay, 305.0, 21.0);
++    }
 +
    gtk_button_do_release (button,
                           gtk_widget_is_sensitive (GTK_WIDGET (button)) &&
                           gtk_widget_contains (widget, x, y));
-@@ -385,7 +424,15 @@
+@@ -385,7 +431,20 @@
    if (priv->activate_timeout)
      gtk_button_finish_activate (button, FALSE);
  
@@ -89,11 +96,16 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +      g_object_get_data (G_OBJECT (button), "-pulsar-dot-dragging") != NULL)
 +    return;
 +
-+  _gtk_widget_jelly_pull (GTK_WIDGET (button), 1.0, 1.0, 305.0, 21.0);
++  {
++    double ax = 0.5, ay = 0.5;
++
++    _gtk_widget_jelly_get_anchor (GTK_WIDGET (button), &ax, &ay);
++    _gtk_widget_jelly_pull_at (GTK_WIDGET (button), 1.0, 1.0, ax, ay, 305.0, 21.0);
++  }
  }
  
  static gboolean
-@@ -451,6 +498,232 @@
+@@ -451,6 +510,250 @@
    priv->child_type = child_type;
  }
  
@@ -177,7 +189,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +                      GtkWidget                *widget)
 +{
 +  graphene_point_t *press;
-+  double dx, dy, over, angle, along, across;
++  double dx, dy, over, angle, along, across, ax, ay, slide, w, h;
 +
 +  if (pulsar_button_is_dot (widget))
 +    return;
@@ -208,18 +220,36 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +  if (over < 6.0)
 +    return;
 +
-+  /* Come il platter di iOS: la resistenza smorza l'offset (la costante
-+   * 0.015 e' tutta li') e lo stiramento resta di pochi punti percentuali.
-+   * Massimo qui: 3% lungo l'asse del tiro, 1.5% di assottigliamento di
-+   * traverso. Prima arrivava al 16% ed era questo che faceva "muovere tutto
-+   * strano". */
++  /* Resistenza alla platter di iOS: l'offset e' smorzato, ma lo stiramento
++   * deve vedersi. Massimo 6% lungo l'asse del tiro. */
 +  over = over - 6.0;
 +  over = over / (1.0 + over * 0.015);
 +
-+  along = 1.0 + MIN (over * 0.075, 3.0) / 100.0;
-+  across = 1.0 - (along - 1.0) * 0.5;
++  along = 1.0 + MIN (over * 0.12, 6.0) / 100.0;
++  across = 1.0 / sqrt (along);
 +
-+  _gtk_widget_jelly_pull_dir (widget, along, across, angle, 0.0, 0.5, 0.5, 300.0, 26.0);
++  /* Il perno e' il punto in cui hai premuto, non il centro: come i pallini del
++   * semaforo il pulsante si stira DA dove lo tieni, e man mano che allontani
++   * il dito il perno si sposta verso di lui. Con il perno al centro si
++   * allargava in modo simmetrico e sembrava fermo. */
++  w = gtk_widget_get_width (widget);
++  h = gtk_widget_get_height (widget);
++  ax = 0.5;
++  ay = 0.5;
++
++  if (w > 0 && h > 0)
++    {
++      double t = CLAMP (over / 40.0, 0.0, 1.0);
++
++      ax = 0.5 + (CLAMP (press->x / w, 0.0, 1.0) - 0.5) * t;
++      ay = 0.5 + (CLAMP (press->y / h, 0.0, 1.0) - 0.5) * t;
++    }
++
++  /* e segue il dito di pochi pixel: e' quello che lo fa sembrare tirato
++   * invece che solo gonfiato */
++  slide = over > 24.0 ? MIN ((over - 24.0) * 0.05, 5.0) : 0.0;
++
++  _gtk_widget_jelly_pull_dir (widget, along, across, angle, slide, ax, ay, 300.0, 26.0);
 +}
 +
 +/* Pulsar: trascinamento dei pallini. Stretch leggero (max 1.22) lungo la
@@ -326,7 +356,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_button_init (GtkButton *button)
  {
-@@ -473,6 +746,26 @@
+@@ -473,6 +776,26 @@
    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (priv->gesture), GTK_PHASE_CAPTURE);
    gtk_widget_add_controller (GTK_WIDGET (button), GTK_EVENT_CONTROLLER (priv->gesture));
  
