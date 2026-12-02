@@ -36,13 +36,21 @@ non cambia la forma dell'oscillazione; si spegne quando `|x| < 0.0004` e
 
 ```js
 import {jiggle} from './jiggle.js';
+this._panel.set_pivot_point(0.5, 0);        // appeso al bordo alto
 if (_anim.enabled && _anim.jiggle > 0)
-    jiggle(this._panel, {amp: _anim.jiggle});
+    jiggle(this._panel, {amp: _anim.jiggle, cross: 0.45, swap: true,
+                        pivot: [0.5, 0]});
 ```
+
+Il pannello è appeso al bordo superiore e si **allunga verso il basso**: con il
+perno a `(0.5, 0)` e `swap: true` il colpo parte sull'asse **y** (prima 1.047,
+poi torna giù), mentre l'asse x fa solo il contro-movimento. Prima era
+centrato e guidato da x, e si leggeva come uno schiacciamento.
 
 Bersaglio: `this._panel` (il box `mac-cc`), **non** i tile: la cascata
 d'ingresso li anima già con `ease()` e due animazioni sulla stessa scala si
-combatterebbero.
+combatterebbero. I tile partono ora un filo più stretti che bassi
+(`enterScale + 0.02` su x, `enterScale` su y) e salgono da `enterRise` px.
 
 `animazione.json` viene riletto a ogni apertura. La chiave `jiggle` viene
 aggiunta da sola al file e i valori che erano i vecchi default (1.8%) vengono
@@ -64,12 +72,14 @@ che chiama `startDragAt` / `dragTo` / `endDrag` — le tre funzioni patchate).
   ```js
   const pull = Math.min(len, 140) / 140;          // 0 → 1 in 140 px
   const s = 0.14 * pull;
-  scale_x = 1.04 + s * (ux − 0.45·uy);
-  scale_y = 1.04 + s * (uy − 0.45·ux);
+  scale_x = 1.04 + s * (ux − 0.30·uy);
+  scale_y = 1.04 + s * (uy − 0.30·ux);
   ```
 
-- al rilascio la scala torna 1 e parte il jiggle (`amp 0.05`, `response 0.28`,
-  `ζ 0.28`), poi il blocco scivola nella sua cella come prima.
+- al rilascio il blocco torna **esattamente** alla forma di partenza: scala 1 su
+  entrambi gli assi, perno di nuovo `(0.5, 0.5)`, transizioni azzerate — niente
+  resta storto quando il dito si alza — poi parte il jiggle (`amp 0.05`,
+  `response 0.26`, `ζ 0.30`) e il blocco scivola nella sua cella.
 
 È una trasformazione di disegno: la griglia, le celle e il bersaglio del drop
 non cambiano.
@@ -79,10 +89,10 @@ Misure della formula:
 | trascinamento | scala x | scala y |
 | --- | --- | --- |
 | presa (0 px) | 1.0400 | 1.0400 |
-| 40 px orizzontale | 1.0800 | 1.0220 |
-| 140 px orizzontale | 1.1800 | 0.9770 |
-| 140 px verticale | 0.9770 | 1.1800 |
-| 140 px diagonale | 1.0944 | 1.0944 |
+| 40 px orizzontale | 1.0800 | 1.0280 |
+| 140 px orizzontale | 1.1800 | 0.9980 |
+| 140 px verticale | 0.9980 | 1.1800 |
+| 140 px diagonale | 1.1093 | 1.1093 |
 
 ## 3. Pressione trattenuta
 
@@ -125,7 +135,24 @@ aprendo il menu con `Main.panel.statusArea.quickSettings.menu.open()`:
   il motivo per cui "non si vedeva niente";
 - con `jiggle: 0.05` → `0.987 .. 1.047`: circa 16 px su un pannello da 340, si
   vede;
-- press trattenuto → `0.92 / 0.875` per tutta la durata della pressione.
+- press trattenuto → `0.92 / 0.875` per tutta la durata della pressione;
+- apertura con perno alto e `swap` → `y 1.000 → 1.047 → 0.986` (si allunga
+  verso il basso e rimbalza), `x 0.979 .. 1.006` di contro-movimento,
+  `pivot 0.5, 0`.
+
+## 5. Pillola ↔ cerchio
+
+Il passaggio di un tassello da pillola a cerchio (e ritorno) avviene in `fitToggle()`
+con `MORPH_MS = 240`. Alla fine della trasformazione, se è stata animata (cioè se
+l'ha chiesta l'utente e non è un semplice layout), il blocco riceve lo stesso
+jiggle della pressione:
+
+```js
+if (animate && t)
+    jiggle(t, {amp: MORPH_JIGGLE, response: 0.30, damping: 0.30});  // 0.04
+```
+
+Così la forma nuova "arriva" con un rimbalzo invece di comparire tagliata.
 
 ## File
 
