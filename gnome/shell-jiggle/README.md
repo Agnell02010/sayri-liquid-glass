@@ -36,21 +36,24 @@ non cambia la forma dell'oscillazione; si spegne quando `|x| < 0.0004` e
 
 ```js
 import {jiggle} from './jiggle.js';
-this._panel.set_pivot_point(0.5, 0);        // appeso al bordo alto
-if (_anim.enabled && _anim.jiggle > 0)
-    jiggle(this._panel, {amp: _anim.jiggle, cross: 0.45, swap: true,
-                        pivot: [0.5, 0]});
+// ogni pezzo: scende dall'alto, e quando ATTERRA fa il suo jiggle
+later(_anim.enterBase + i * _anim.enterStep, () => a.ease({
+    opacity: 255, scale_x: 1, scale_y: 1, translation_y: 0,
+    duration: _anim.enterDuration,
+    mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+    onComplete: () => jiggle(a, {amp: _anim.jiggle, cross: 0.45, swap: true}),
+}));
 ```
 
-Il pannello è appeso al bordo superiore e si **allunga verso il basso**: con il
-perno a `(0.5, 0)` e `swap: true` il colpo parte sull'asse **y** (prima 1.047,
-poi torna giù), mentre l'asse x fa solo il contro-movimento. Prima era
-centrato e guidato da x, e si leggeva come uno schiacciamento.
+Cascata all'iPhone: **niente animazione sul pannello**, solo sui pezzi. Ognuno
+parte 26 px più in alto e al 94%, scende con `EASE_OUT_CUBIC`, e appena
+atterra fa il suo jiggle (leading `y`, `swap: true`): il primo della lista
+(cima, poi a scalare) è anche il primo a vibrare. `_enterActors` è già in
+ordine sinistra→destra, alto→basso, quindi l'indice `i` è l'ordine della
+cascata; `enterStep: 30` dà 30 ms tra un pezzo e il successivo.
 
-Bersaglio: `this._panel` (il box `mac-cc`), **non** i tile: la cascata
-d'ingresso li anima già con `ease()` e due animazioni sulla stessa scala si
-combatterebbero. I tile partono ora un filo più stretti che bassi
-(`enterScale + 0.02` su x, `enterScale` su y) e salgono da `enterRise` px.
+Prima il jiggle era **un solo colpo sul pannello** intero: tutti i pezzi si
+muovevano insieme e sembrava che "ballassero tutti".
 
 `animazione.json` viene riletto a ogni apertura. La chiave `jiggle` viene
 aggiunta da sola al file e i valori che erano i vecchi default (1.8%) vengono
@@ -70,11 +73,16 @@ che chiama `startDragAt` / `dragTo` / `endDrag` — le tre funzioni patchate).
   traverso (in diagonale si stirano entrambi gli assi);
 
   ```js
-  const pull = Math.min(len, 140) / 140;          // 0 → 1 in 140 px
-  const s = 0.14 * pull;
-  scale_x = 1.04 + s * (ux − 0.30·uy);
-  scale_y = 1.04 + s * (uy − 0.30·ux);
+  const pull = Math.min(len, 80) / 80;            // 0 → 1 in 80 px
+  const s = 0.18 * pull;
+  scale_x = 1.04 + s * (ux − 0.35·uy);
+  scale_y = 1.04 + s * (uy − 0.35·ux);
   ```
+
+La scala si scrive **dopo** `updateTarget()` (che tocca il layout), così niente
+la cancella nel frame successivo — era il motivo per cui la deformazione non
+si vedeva. Ottanta pixel invece di 140: anche un trascinamento corto deforma
+come nel demo.
 
 - al rilascio il blocco torna **esattamente** alla forma di partenza: scala 1 su
   entrambi gli assi, perno di nuovo `(0.5, 0.5)`, transizioni azzerate — niente
@@ -89,10 +97,15 @@ Misure della formula:
 | trascinamento | scala x | scala y |
 | --- | --- | --- |
 | presa (0 px) | 1.0400 | 1.0400 |
-| 40 px orizzontale | 1.0800 | 1.0280 |
-| 140 px orizzontale | 1.1800 | 0.9980 |
-| 140 px verticale | 0.9980 | 1.1800 |
-| 140 px diagonale | 1.1093 | 1.1093 |
+| 20 px orizzontale | 1.0850 | 1.0243 |
+| 45 px orizzontale | 1.1413 | 1.0046 |
+| 80 px orizzontale | 1.2200 | 0.9770 |
+| 80 px verticale | 0.9770 | 1.2200 |
+| 80 px diagonale | 1.1227 | 1.1227 |
+
+Verificato sulla shell vera (headless) chiamando le funzioni del drag:
+trascinamento di 45 px → `1.137 × 1.018`, che tiene anche dopo un secondo;
+al rilascio `1.000 × 1.000` e il layout salvato non cambia (stesso md5).
 
 ## 3. Pressione trattenuta
 
@@ -148,9 +161,13 @@ l'ha chiesta l'utente e non è un semplice layout), il blocco riceve lo stesso
 jiggle della pressione:
 
 ```js
-if (animate && t)
+if (morph && t)
     jiggle(t, {amp: MORPH_JIGGLE, response: 0.30, damping: 0.30});  // 0.04
 ```
+
+`morph` è vero **solo** su un cambio di forma reale. Con `animate` (vero su
+ogni passata di layout: un drop, un blocco aggiunto) vibravano tutti i pezzi
+insieme — ed era esattamente il "quando lascio il pezzetto ballano tutti".
 
 Così la forma nuova "arriva" con un rimbalzo invece di comparire tagliata.
 
