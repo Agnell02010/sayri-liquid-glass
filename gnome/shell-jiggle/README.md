@@ -195,8 +195,24 @@ un pod avvia `startTug()`; il `pointerWatch` per frame chiama `tugTo()` e
 Il layout non viene toccato: nessuna cella, nessun salvataggio. I due slider
 sono esclusi, perché hanno già il loro trascinamento sul valore.
 
+**Perché al primo giro non si vedeva niente**: `podUnder()` riconosce un pod da
+`_macPodId`, e quell'id veniva scritto solo da `rebuildBadges()`/`beginDrag()`,
+cioè entrando in modalità Modifica. Fuori dall'editor ogni pod era anonimo, la
+pressione non trovava nessuno da tirare. Ora l'id lo scrive `applyGrid()` su ogni
+pod, sempre.
+
 Un tap resta un tap: la pressione è lasciata al pod (`EVENT_PROPAGATE`), quindi
 se non ti muovi di più di 5 px il click arriva come sempre.
+
+### Dove si preme (come su iOS)
+
+Nella pillola il **cerchio con l'icona è l'interruttore**, tutto il resto apre il
+pannello del blocco: i margini, lo spazio attorno al disco, le zone sopra e sotto
+il disco sono del widget stesso (non di un controllo), quindi il press arriva a
+`TogglePillTile` e il release ravvicinato chiama `onMenu`. La zona del testo ha
+già il suo bottone, che fa la stessa cosa. Una pressione che si sposta di più di
+8 px è una tirata e non apre niente, così trascinare il pod non apre il pannello
+quando lo lasci.
 
 ## 4. Liquid Glass (`dist/`)
 
