@@ -163,9 +163,40 @@ salvato cambia (è successo, ed è stato ripristinato: md5 identico all'original
 
 ## 3. Pressione trattenuta
 
-`pressScale: 0.92` e `pressSquash: 0.045` (prima 0.94 / 0.03): tenendo premuto un
-pod resta a **0.92 × 0.875** finché il dito è giù, poi risale con overshoot a
-1.02 e si assesta. Misurato nella shell, non stimato.
+`pressScale: 0.92` e `pressSquash: 0.06` (prima 0.94 / 0.03, poi 0.045: il file
+viene migrato da solo). Tenendo premuto un pod resta a **0.92 × 0.86** finché il
+dito è giù, poi risale con overshoot a 1.02 in orizzontale e 1.011 in verticale
+(l'asse verticale torna su un istante dopo l'altro: è questo che si legge come
+gomma e non come ridimensionamento) e si assesta. Misurato nella shell, non
+stimato.
+
+La differenza "a vetro" è il **perno**: `fingerPivot()` mette il centro della
+compressione sotto il puntatore (limitato a 0.18–0.82 del lato, così un bordo
+non collassa). Il vetro quindi "si incava" dove premi: il lato vicino al dito
+quasi non si muove, è l'altro che rientra. Al rilascio il perno torna a
+`(0.5, 0.5)`, che è il centro di tutto quello che viene dopo (cascata, jiggle,
+morph).
+
+## 3bis. Il pod si tira, come i bottoni GTK
+
+Fuori dalla modalità Modifica i tasselli sono pezzi di gelatina: si premono e si
+tirano. `onEditPress()` (connesso una volta sola sullo stage in `setupEditor`) su
+un pod avvia `startTug()`; il `pointerWatch` per frame chiama `tugTo()` e
+`endTug()`:
+
+- il pod **segue il dito** con un limite morbido (`soft(d) = d·62/(62+|d|)`): i
+  primi pixel sono quasi 1:1, poi la corsa satura e non scappa dal pannello;
+- si **stira con la velocità**, con le stesse costanti del riordino
+  (`DRAG_SPEED_FULL`, `DRAG_STRETCH`, `DRAG_UP/DOWN`), su una base di 0.94 — la
+  scala premuta — così la deformazione non riporta il pod a grandezza piena;
+- con la mano ferma la stirata **si scioglie** da sola (stesso `DRAG_DOWN`);
+- al rilascio torna a casa con `EASE_OUT_BACK` in 320 ms e la scala a 1.
+
+Il layout non viene toccato: nessuna cella, nessun salvataggio. I due slider
+sono esclusi, perché hanno già il loro trascinamento sul valore.
+
+Un tap resta un tap: la pressione è lasciata al pod (`EVENT_PROPAGATE`), quindi
+se non ti muovi di più di 5 px il click arriva come sempre.
 
 ## 4. Liquid Glass (`dist/`)
 
@@ -224,6 +255,27 @@ ogni passata di layout: un drop, un blocco aggiunto) vibravano tutti i pezzi
 insieme — ed era esattamente il "quando lascio il pezzetto ballano tutti".
 
 Così la forma nuova "arriva" con un rimbalzo invece di comparire tagliata.
+
+### Il vetro che scorre durante il morph
+
+La superficie non si limita a cambiare misura sul posto: mentre la forma cambia,
+il pod **scorre di 8 px** e si assesta. `translation_x` parte da `+8` quando
+diventa cerchio (il materiale rientra dal lato largo) e da `-8` quando torna
+pillola, e va a 0 in `MORPH_MS` con `EASE_OUT_BACK`. Per questo `applyGrid()`
+azzera `translation_x/y` **prima** di chiamare `fitToggle()`: prima lo faceva
+dopo e cancellava lo scorrimento nello stesso frame.
+
+Misura e larghezza usano `EASE_OUT_BACK` (`MORPH_POUR`) invece di
+`EASE_OUT_CUBIC`: il vetro supera la sagoma di un filo e torna, invece di
+fermarsi esattamente sul bordo. Misurato in headless su Wi-Fi: pillola → cerchio
+`translation_x 8 → 0`, `153 → 70`; ritorno `-8 → 0`, `70 → 153 × 73`, scala 1 e
+jiggle finito.
+
+**Attenzione**: `toggleSpan()` riscrive il layout, e farlo due volte **non**
+riporta alla posizione di partenza (il re-pack con la span diversa sposta i
+vicini). Nei test il layout va ripristinato scrivendo il valore originale a
+mano, con la shell di test **spenta** (quella vera lo riscrive appena cambia), e
+verificato con l'md5 (`a6f93b91…`).
 
 ## File
 
