@@ -49,25 +49,27 @@ aggiunta da sola al file e i valori che erano i vecchi default (1.8%) vengono
 portati a quelli nuovi — un valore diverso è considerato scelta dell'utente e
 resta.
 
-## 2. Blocco trascinato nei pannelli (`pannelli.js`)
+## 2. Il "trascinami" dei blocchi (`pannelli.js`)
 
-Il riordino live dei blocchi ora ha la stessa gomma dei pulsanti GTK:
+Si applica dove si spostano i tasselli: nel pannello che si apre da **Modifica
+controlli**, il riordino live dei blocchi (il drag è guidato dal `pointerWatch`,
+che chiama `startDragAt` / `dragTo` / `endDrag` — le tre funzioni patchate).
 
-- al momento della presa il blocco va a **1.03** e il perno si sposta **sotto il
+- al momento della presa il blocco va a **1.04** e il perno si sposta **sotto il
   dito**, così la stirata cresce allontanandosi dal puntatore invece di far
   scivolare il blocco da sotto la mano;
 - durante il trascinamento si stira **lungo** la direzione del dito e cede di
   traverso (in diagonale si stirano entrambi gli assi);
 
   ```js
-  const pull = Math.min(len, 200) / 200;          // 0 → 1 in 200 px
-  const s = 0.09 * pull;
-  scale_x = 1.03 + s * (ux − 0.45·uy);
-  scale_y = 1.03 + s * (uy − 0.45·ux);
+  const pull = Math.min(len, 140) / 140;          // 0 → 1 in 140 px
+  const s = 0.14 * pull;
+  scale_x = 1.04 + s * (ux − 0.45·uy);
+  scale_y = 1.04 + s * (uy − 0.45·ux);
   ```
 
-- al rilascio la scala torna 1 e parte il jiggle (`amp 0.045`, `response 0.30`,
-  `ζ 0.30`), poi il blocco scivola nella sua cella come prima.
+- al rilascio la scala torna 1 e parte il jiggle (`amp 0.05`, `response 0.28`,
+  `ζ 0.28`), poi il blocco scivola nella sua cella come prima.
 
 È una trasformazione di disegno: la griglia, le celle e il bersaglio del drop
 non cambiano.
@@ -76,11 +78,11 @@ Misure della formula:
 
 | trascinamento | scala x | scala y |
 | --- | --- | --- |
-| presa (0 px) | 1.0300 | 1.0300 |
-| 60 px orizzontale | 1.0570 | 1.0178 |
-| 200 px orizzontale | 1.1200 | 0.9895 |
-| 200 px verticale | 0.9895 | 1.1200 |
-| 200 px diagonale | 1.0649 | 1.0649 |
+| presa (0 px) | 1.0400 | 1.0400 |
+| 40 px orizzontale | 1.0800 | 1.0220 |
+| 140 px orizzontale | 1.1800 | 0.9770 |
+| 140 px verticale | 0.9770 | 1.1800 |
+| 140 px diagonale | 1.0944 | 1.0944 |
 
 ## 3. Pressione trattenuta
 
