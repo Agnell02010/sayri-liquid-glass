@@ -1,6 +1,6 @@
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkbutton.c gtk-4.24.2/gtk/gtkbutton.c
 --- pristine-4.24.2/gtk/gtkbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 11:08:21.354028984 +0100
++++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 11:14:07.443859108 +0100
 @@ -72,6 +72,9 @@
  #include "gtkactionhelperprivate.h"
  #include "gtkbuildable.h"
@@ -109,7 +109,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static gboolean
-@@ -451,6 +514,257 @@
+@@ -451,6 +514,266 @@
    priv->child_type = child_type;
  }
  
@@ -235,8 +235,17 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +   * gradi), cosi' tirando di traverso il pulsante segue il dito e scivola,
 +   * ma non si piega. */
 +  skew = fabs (2.0 * sin (angle) * cos (angle));
-+  along = 1.0 + delta * (1.0 - 0.70 * skew);
-+  across = CLAMP (1.0 / sqrt (along), 0.975, 1.0);
++
++  /* La base del trascinamento e' la misura del press (1.045): cosi' il
++   * pulsante non si sgonfia appena lo muovi, si allunga DA li'. */
++  {
++    /* lo smorzamento e' 0.80 e non 0.70 perche' la base 1.045 alza anche
++     * l'altro asse: il taglio a 45 gradi resta sotto l'1% */
++    double stretch = 1.0 + delta * (1.0 - 0.80 * skew);
++
++    along = 1.045 * stretch;
++    across = 1.045 / sqrt (stretch);
++  }
 +
 +  /* scivolamento: i pallini arrivano a 6 px, qui a 3 */
 +  slide = dist > 30.0 ? MIN ((dist - 30.0) * 0.03, 3.0) : 0.0;
@@ -367,7 +376,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_button_init (GtkButton *button)
  {
-@@ -473,6 +787,26 @@
+@@ -473,6 +796,26 @@
    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (priv->gesture), GTK_PHASE_CAPTURE);
    gtk_widget_add_controller (GTK_WIDGET (button), GTK_EVENT_CONTROLLER (priv->gesture));
  
@@ -2260,7 +2269,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  G_END_DECLS
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkwindowhandle.c gtk-4.24.2/gtk/gtkwindowhandle.c
 --- pristine-4.24.2/gtk/gtkwindowhandle.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkwindowhandle.c	2026-12-01 17:21:45.132875150 +0100
++++ gtk-4.24.2/gtk/gtkwindowhandle.c	2026-12-02 11:13:32.234287457 +0100
 @@ -34,9 +34,9 @@
  #include "gtkpopovermenuprivate.h"
  #include "gtkprivate.h"
@@ -2293,13 +2302,15 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    device = gdk_event_get_device (event);
    seat = gdk_event_get_seat (event);
  
-@@ -420,6 +425,52 @@
+@@ -420,6 +425,51 @@
      }
  }
  
-+/* Pulsar: e' un pallino del semaforo? (windowcontrols button.close/minimize/
-+ * maximize). Serve a distinguere un drag partito dal bottone da uno partito
-+ * dalla barra: solo il primo allunga, l'altro muove la finestra. */
++/* Pulsar: e' un pulsante sotto il puntatore? Vale per TUTTI i pulsanti, non
++ * solo per i pallini del semaforo: il drag partito da un pulsante deve
++ * deformarlo, mai spostare la finestra. Prima solo i pallini erano esclusi,
++ * quindi trascinare un pulsante di un'app GTK (headerbar compresa) muoveva la
++ * finestra e l'effetto non si vedeva mai. */
 +static GtkWidget *
 +pulsar_titlebutton_at (GtkWindowHandle *self,
 +                       double           x,
@@ -2309,10 +2320,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +
 +  while (w != NULL)
 +    {
-+      if (GTK_IS_BUTTON (w) &&
-+          (gtk_widget_has_css_class (w, "close") ||
-+           gtk_widget_has_css_class (w, "minimize") ||
-+           gtk_widget_has_css_class (w, "maximize")))
++      if (GTK_IS_BUTTON (w))
 +        return w;
 +
 +      w = gtk_widget_get_parent (w);
@@ -2346,7 +2354,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  drag_gesture_update_cb (GtkGestureDrag  *gesture,
                          double           offset_x,
-@@ -434,10 +485,27 @@
+@@ -434,10 +484,27 @@
        GtkNative *native;
        GdkSurface *surface;
  
@@ -2354,8 +2362,8 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 -
        gtk_gesture_drag_get_start_point (gesture, &start_x, &start_y);
  
-+      /* Pulsar: se il drag e' partito su un pallino del semaforo, il bottone si
-+       * allunga seguendo il puntatore invece di trascinare la finestra. */
++      /* Pulsar: se il drag e' partito su un pulsante (pallini compresi), il
++       * pulsante si deforma e la finestra resta ferma. */
 +      if (!self->jelly_checked)
 +        {
 +          self->jelly_button = pulsar_titlebutton_at (self, start_x, start_y);
@@ -2376,7 +2384,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
        native = gtk_widget_get_native (GTK_WIDGET (self));
  
        if (!gtk_widget_compute_point (GTK_WIDGET (self),
-@@ -565,8 +633,12 @@
+@@ -565,8 +632,12 @@
    gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (self->click_gesture));
  
    self->drag_gesture = gtk_gesture_drag_new ();
