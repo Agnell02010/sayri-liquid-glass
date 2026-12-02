@@ -1,6 +1,6 @@
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkbutton.c gtk-4.24.2/gtk/gtkbutton.c
 --- pristine-4.24.2/gtk/gtkbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 11:03:23.820836661 +0100
++++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 11:08:21.354028984 +0100
 @@ -72,6 +72,9 @@
  #include "gtkactionhelperprivate.h"
  #include "gtkbuildable.h"
@@ -19,7 +19,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void gtk_button_dispose        (GObject            *object);
  static void gtk_button_set_property   (GObject            *object,
                                         guint               prop_id,
-@@ -343,6 +345,10 @@
+@@ -343,6 +345,12 @@
    gtk_widget_class_set_css_name (widget_class, I_("button"));
  }
  
@@ -27,10 +27,12 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 + * rimettere la scala a 1.0 mentre il drag e' in corso. */
 +static gboolean pulsar_button_is_dot (GtkWidget *widget);
 +
++static gboolean pulsar_button_is_draggable (GtkWidget *widget);
++
  static void
  click_pressed_cb (GtkGestureClick *gesture,
                    guint            n_press,
-@@ -358,6 +364,28 @@
+@@ -358,6 +366,28 @@
  
    if (!priv->activate_timeout)
      priv->button_down = TRUE;
@@ -43,7 +45,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +    {
 +      _gtk_widget_jelly_pull_at (widget, 1.120, 1.120, 0.5, 0.5, 950.0, 18.0);
 +    }
-+  else
++  else if (!pulsar_button_is_draggable (widget))
 +    {
 +      graphene_point_t *press = g_new (graphene_point_t, 1);
 +
@@ -59,7 +61,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static void
-@@ -370,6 +398,24 @@
+@@ -370,6 +400,25 @@
    GtkButton *button = GTK_BUTTON (widget);
  
    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
@@ -70,21 +72,22 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +  /* bouncy release: the wobble is the point. Durante un drag il rilascio lo fa
 +   * il gesto di drag, non questo. */
 +  if (!(pulsar_button_is_dot (widget) &&
-+        g_object_get_data (G_OBJECT (widget), "-pulsar-dot-dragging") != NULL))
++        g_object_get_data (G_OBJECT (widget), "-pulsar-dot-dragging") != NULL) &&
++      !pulsar_button_is_draggable (widget))
 +    {
-+      /* rilascio iOS: 360 ms, bounce 0.40 -> zeta ~0.60. Con il perno dove si
-+       * trova: riportarlo al centro spostava il pulsante di lato, e lo
-+       * scivolamento deve tornare a zero con la molla, non di scatto. */
++      /* rilascio con un rimbalzino (zeta ~0.37): si assesta in ~400 ms con un
++       * paio di oscillazioni piccole. Il perno resta dove si trova, altrimenti
++       * il pulsante salterebbe di lato nell'istante del rilascio. */
 +      double ax = 0.5, ay = 0.5;
 +
 +      _gtk_widget_jelly_get_anchor (widget, &ax, &ay);
-+      _gtk_widget_jelly_pull_at (widget, 1.0, 1.0, ax, ay, 305.0, 21.0);
++      _gtk_widget_jelly_pull_at (widget, 1.0, 1.0, ax, ay, 305.0, 13.0);
 +    }
 +
    gtk_button_do_release (button,
                           gtk_widget_is_sensitive (GTK_WIDGET (button)) &&
                           gtk_widget_contains (widget, x, y));
-@@ -385,7 +431,20 @@
+@@ -385,7 +434,21 @@
    if (priv->activate_timeout)
      gtk_button_finish_activate (button, FALSE);
  
@@ -92,20 +95,21 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +
    gtk_button_do_release (button, FALSE);
 +
-+  if (pulsar_button_is_dot (GTK_WIDGET (button)) &&
-+      g_object_get_data (G_OBJECT (button), "-pulsar-dot-dragging") != NULL)
++  if ((pulsar_button_is_dot (GTK_WIDGET (button)) &&
++       g_object_get_data (G_OBJECT (button), "-pulsar-dot-dragging") != NULL) ||
++      pulsar_button_is_draggable (GTK_WIDGET (button)))
 +    return;
 +
 +  {
 +    double ax = 0.5, ay = 0.5;
 +
 +    _gtk_widget_jelly_get_anchor (GTK_WIDGET (button), &ax, &ay);
-+    _gtk_widget_jelly_pull_at (GTK_WIDGET (button), 1.0, 1.0, ax, ay, 305.0, 21.0);
++    _gtk_widget_jelly_pull_at (GTK_WIDGET (button), 1.0, 1.0, ax, ay, 305.0, 13.0);
 +  }
  }
  
  static gboolean
-@@ -451,6 +510,246 @@
+@@ -451,6 +514,257 @@
    priv->child_type = child_type;
  }
  
@@ -119,6 +123,17 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +  return gtk_widget_has_css_class (widget, "close") ||
 +         gtk_widget_has_css_class (widget, "minimize") ||
 +         gtk_widget_has_css_class (widget, "maximize");
++}
++
++/* Un pezzo che si puo' davvero spostare si dichiara con la classe CSS
++ * "draggable": la sua gomma la pilota chi lo trascina (nella demo l'azione
++ * "jelly-pull", che il chip chiama una volta per frame). Se ci mettesse anche
++ * la deformazione dei pulsanti, due sorgenti scriverebbero sullo stesso stato
++ * e l'effetto del trascinamento si romperebbe. */
++static gboolean
++pulsar_button_is_draggable (GtkWidget *widget)
++{
++  return gtk_widget_has_css_class (widget, "draggable");
 +}
 +
 +
@@ -191,7 +206,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +  graphene_point_t *press;
 +  double dx, dy, dist, angle, along, across, slide, w, h, r, ax, ay, t, skew, delta;
 +
-+  if (pulsar_button_is_dot (widget))
++  if (pulsar_button_is_dot (widget) || pulsar_button_is_draggable (widget))
 +    return;
 +
 +  press = g_object_get_data (G_OBJECT (widget), "-pulsar-press");
@@ -212,7 +227,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +   * volutamente minuscola: 3% massimo lungo il tiro invece del 22%. */
 +  angle = atan2 (dy, dx);
 +
-+  delta = CLAMP (dist / 1400.0, 0.0, 0.03);
++  delta = CLAMP (dist / 1200.0, 0.0, 0.04);
 +
 +  /* Il taglio di un rettangolo stirato in obliquo vale |ux*uy| * (s1-s2): e'
 +   * massimo a 45 gradi ed e' quello che si vede come "inclinazione". Qui lo
@@ -221,7 +236,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +   * ma non si piega. */
 +  skew = fabs (2.0 * sin (angle) * cos (angle));
 +  along = 1.0 + delta * (1.0 - 0.70 * skew);
-+  across = CLAMP (1.0 / sqrt (along), 0.98, 1.0);
++  across = CLAMP (1.0 / sqrt (along), 0.975, 1.0);
 +
 +  /* scivolamento: i pallini arrivano a 6 px, qui a 3 */
 +  slide = dist > 30.0 ? MIN ((dist - 30.0) * 0.03, 3.0) : 0.0;
@@ -352,7 +367,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_button_init (GtkButton *button)
  {
-@@ -473,6 +772,26 @@
+@@ -473,6 +787,26 @@
    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (priv->gesture), GTK_PHASE_CAPTURE);
    gtk_widget_add_controller (GTK_WIDGET (button), GTK_EVENT_CONTROLLER (priv->gesture));
  

@@ -290,6 +290,9 @@ root.append(card('BOTTONE', btn));
 const stage = new Gtk.Fixed();
 stage.set_size_request(-1, 170);
 const chip = new Gtk.Button({ label: 'Trascinami' });
+// Pezzo spostabile: la sua gomma la pilota questo file (azione "jelly-pull").
+// La classe dice a GTK di non applicarci anche la deformazione dei pulsanti.
+chip.add_css_class('draggable');
 let chipX = 24, chipY = 60;
 stage.put(chip, chipX, chipY);
 

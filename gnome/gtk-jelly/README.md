@@ -17,7 +17,7 @@ cursore), non da una curva fissa.
 |---|---|
 | `gtkwidget.c` | la fisica: stato per widget, molla `k`/`c`, scivolamento, direzione come vettore, matrice anisotropa, clamp di sicurezza, snapshot a due passate |
 | `gtkwidgetprivate.h` | le dichiarazioni `_gtk_widget_jelly_*` |
-| `gtkbutton.c` | pallini del semaforo: press a 1.120, drag con stretch + scivolamento, simboli su tutti e tre all'hover, nessun simbolo durante il drag; gli altri pulsanti si allargano a 1.045 e, trascinati da premuti, si allungano al massimo del 3% |
+| `gtkbutton.c` | pallini del semaforo: press a 1.120, drag con stretch + scivolamento, simboli su tutti e tre all'hover, nessun simbolo durante il drag; gli altri pulsanti si allargano a 1.045 e, trascinati da premuti, si allungano al massimo del 4% (esclusi quelli con la classe `draggable`, che si muovono davvero) |
 | `gtkwindowhandle.c` | un drag partito da un pallino **non** muove la finestra |
 | `gtkrange.c` | la capsula di vetro dello slider, disegnata in Cairo (`_gtk_pulsar_draw_glass_liquid`) |
 | `gtkscale.c` | classe `jelly-capsule` sugli slider, così il pomello del tema può essere nascosto |
@@ -53,10 +53,17 @@ senza rimbalzo.
 
 Il drag non è globale: vale **solo per i pulsanti** (e per i pallini del
 semaforo). Sui pulsanti è la stessa ricetta dei pallini con le costanti molto
-più piccole: press 1.045 con molla 320 ms / bounce 0.37, rilascio 360 ms /
-bounce 0.40, allungamento `1 + dist/1400` con tetto **1.03** (i pallini 1.22),
-`across = 1/√along`, scivolamento oltre 30 px fino a **3 px** (pallini 6), perno
-sul bordo opposto al tiro che emerge dal centro nei primi 40 px.
+più piccole: press 1.045 con molla 320 ms / bounce 0.37, allungamento
+`1 + dist/1200` con tetto **1.04** (i pallini 1.22), `across = 1/√along`,
+scivolamento oltre 30 px fino a **3 px** (pallini 6), perno sul bordo opposto al
+tiro che emerge dal centro nei primi 40 px, e al rilascio un rimbalzino
+(`k=305, c=13`, ζ≈0.37) che scende a ~0.989 e si assesta in ~400 ms.
+
+Chi si sposta davvero si dichiara con la classe CSS **`draggable`** (il chip
+"Trascinami" della demo): la sua gomma la pilota chi lo trascina — nella demo
+l'azione `jelly-pull` chiamata una volta per frame — e il pulsante non ci mette
+anche la sua, altrimenti due sorgenti scrivono sullo stesso stato e l'effetto si
+rompe. Tutto il resto è "fisso" e prende la deformazione da pulsante.
 
 La direzione è quella **vera del dito**, diagonali comprese, ma lo stira è
 smorzato di `1 − 0.70·|sin 2θ|`: a 45° la deformazione obliqua di un rettangolo
