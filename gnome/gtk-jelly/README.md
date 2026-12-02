@@ -83,9 +83,10 @@ della finestra ed era quella che faceva "muovere tutto strano".
 ### Semaforo
 
 - **press** → 1.120 con molla `k=950` (scatto secco, come macOS);
-- **drag** → along `1 + dist/220` con tetto `1.22`, across `1/√along` (min 0.86),
-  scivolamento oltre 70 px fino a 6 px, perno che emerge dal centro nei primi
-  40 px: vicino al centro il pallino è come all'inizio;
+- **drag** → parte dalla misura del press (`1.120`) e cresce `1.120 × (1 + dist/220)`
+  con tetto `1.30`, across `1.120/√(along/1.120)` (min 0.90), scivolamento oltre
+  70 px fino a 6 px, perno che emerge dal centro nei primi 40 px: vicino al
+  centro il pallino è grande come sotto il dito, non più piccolo;
 - **hover** → i simboli (×, −, freccia) compaiono su **tutti e tre** forzando
   `GTK_STATE_FLAG_PRELIGHT` sui fratelli con classe `close`/`minimize`/`maximize`;
 - **drag** → nessun simbolo, e la finestra non si muove (il gesto capture del

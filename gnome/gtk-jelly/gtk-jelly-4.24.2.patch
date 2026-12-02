@@ -1,6 +1,6 @@
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkbutton.c gtk-4.24.2/gtk/gtkbutton.c
 --- pristine-4.24.2/gtk/gtkbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 11:14:07.443859108 +0100
++++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 11:17:15.838940197 +0100
 @@ -72,6 +72,9 @@
  #include "gtkactionhelperprivate.h"
  #include "gtkbuildable.h"
@@ -109,7 +109,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static gboolean
-@@ -451,6 +514,266 @@
+@@ -451,6 +514,269 @@
    priv->child_type = child_type;
  }
  
@@ -314,12 +314,15 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +      ay = 0.5 + (ay - 0.5) * t;
 +    }
 +
-+  along = CLAMP (1.0 + dist / 220.0, 1.0, 1.22);
++  /* La base del trascinamento e' la misura del press (1.120): prima ripartiva
++   * da 1.0, quindi il pallino si sgonfiava appena lo muovevi (stesso difetto
++   * che avevano i pulsanti). Da li' si allunga al massimo fino a 1.30. */
++  along = CLAMP (1.120 * (1.0 + dist / 220.0), 1.120, 1.30);
 +  slide = dist > 70.0 ? MIN ((dist - 70.0) * 0.05, 6.0) : 0.0;
 +
 +  _gtk_widget_jelly_pull_dir (widget,
 +                              along,
-+                              CLAMP (1.0 / sqrt (along), 0.86, 1.0),
++                              CLAMP (1.120 / sqrt (along / 1.120), 0.90, 1.120),
 +                              angle,
 +                              slide,
 +                              CLAMP (ax, 0.0, 1.0),
@@ -376,7 +379,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_button_init (GtkButton *button)
  {
-@@ -473,6 +796,26 @@
+@@ -473,6 +799,26 @@
    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (priv->gesture), GTK_PHASE_CAPTURE);
    gtk_widget_add_controller (GTK_WIDGET (button), GTK_EVENT_CONTROLLER (priv->gesture));
  
@@ -1495,7 +1498,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    klass->activate = gtk_switch_activate;
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkwidget.c gtk-4.24.2/gtk/gtkwidget.c
 --- pristine-4.24.2/gtk/gtkwidget.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkwidget.c	2026-12-01 19:22:45.646632181 +0100
++++ gtk-4.24.2/gtk/gtkwidget.c	2026-12-02 11:17:48.565629523 +0100
 @@ -779,10 +779,30 @@
  {
    GtkWidget *child;
@@ -2162,15 +2165,15 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +            }
 +
 +          /* Limite di sicurezza sull'output: qualunque cosa entri nello stato,
-+           * la deformazione disegnata non supera il progetto (1.26x lungo,
++           * la deformazione disegnata non supera il progetto (1.34x lungo,
 +           * 0.86x di traverso). Serve a impedire i "pallini giganti" visti in
 +           * registrazione quando due sorgenti sommano la loro scala. */
 +          /* Il tetto di s2 era 1.04 e tagliava la crescita di traverso: il
 +           * toggle, che chiede 1.32, si vedeva solo 1.20 x 1.04 (cioe' piu'
-+           * "basso" di quanto fosse chiesto). I pallini del semaforo non sono
-+           * toccati: il loro across e' <= 1.0, quindi non arriva mai al tetto.
-+           */
-+          s1 = CLAMP (jsx * sag, 0.72, 1.26);
++           * "basso" di quanto fosse chiesto). Il tetto di s1 era 1.26 e
++           * tagliava il drag dei pallini, che ora parte da 1.120 e arriva a
++           * 1.30. */
++          s1 = CLAMP (jsx * sag, 0.72, 1.34);
 +          s2 = CLAMP (jsy * sag, 0.86, 1.36);
 +          xx = s1 * ux * ux + s2 * uy * uy;
 +          yx = (s1 - s2) * ux * uy;
