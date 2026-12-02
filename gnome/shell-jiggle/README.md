@@ -41,7 +41,7 @@ later(_anim.enterBase + i * _anim.enterStep, () => a.ease({
     opacity: 255, scale_x: 1, scale_y: 1, translation_y: 0,
     duration: _anim.enterDuration,
     mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-    onComplete: () => jiggle(a, {amp: _anim.jiggle, cross: 0.45, swap: true}),
+    onComplete: () => jiggle(a, entryJiggle(a, i)),   // vedi sotto
 }));
 ```
 
@@ -56,6 +56,21 @@ caduta): a 30 ms lo stacco si vedeva troppo e la cascata sembrava a scatti.
 Prima il jiggle era **un solo colpo sul pannello** intero: tutti i pezzi si
 muovevano insieme e sembrava che "ballassero tutti".
 
+E non è lo stesso jiggle per tutti: `entryJiggle(a, i)` lo ricava dal pezzo e
+dalla sua posizione nella cascata, mai da un numero a caso, così lo stesso
+layout si apre sempre nello stesso modo.
+
+```js
+const heavy = clamp((hypot(w, h) - 100) / 220, 0, 1);  // 0 cerchio, 1 slider
+const beat = i % 3;                                    // tre battute a giro
+amp      = _anim.jiggle * (0.82 + 0.12*beat + 0.20*(1 - heavy));
+response = 0.24 + 0.13*heavy + 0.035*beat;             // s = periodo
+```
+
+Un cerchio da 70 px vibra più svelto e più forte del blocco a tutta larghezza
+(che ha più vetro da muovere), e le tre battute alternate fanno sì che una riga
+non ripeta il battito di quella sopra.
+
 `animazione.json` viene riletto a ogni apertura. La chiave `jiggle` viene
 aggiunta da sola al file e i valori che erano i vecchi default (1.8%) vengono
 portati a quelli nuovi — un valore diverso è considerato scelta dell'utente e
@@ -67,9 +82,9 @@ Si applica dove si spostano i tasselli: nel pannello che si apre da **Modifica
 controlli**, il riordino live dei blocchi (il drag è guidato dal `pointerWatch`,
 che chiama `startDragAt` / `dragTo` / `endDrag` — le tre funzioni patchate).
 
-- al momento della presa il blocco va a **1.04** e il perno si sposta **sotto il
-  dito**, così la stirata cresce allontanandosi dal puntatore invece di far
-  scivolare il blocco da sotto la mano;
+- al momento della presa il blocco resta della **sua forma** (scala 1) e il
+  perno si sposta **sotto il dito**, così la stirata cresce allontanandosi dal
+  puntatore invece di far scivolare il blocco da sotto la mano;
 - durante il trascinamento si stira **lungo** la direzione del dito e cede di
   traverso (in diagonale si stirano entrambi gli assi);
 
@@ -93,8 +108,9 @@ non si vedeva.
 
 - al rilascio il blocco torna **esattamente** alla forma di partenza: scala 1 su
   entrambi gli assi, perno di nuovo `(0.5, 0.5)`, transizioni azzerate — niente
-  resta storto quando il dito si alza — poi parte il jiggle (`amp 0.05`,
-  `response 0.26`, `ζ 0.30`) e il blocco scivola nella sua cella.
+  resta storto quando il dito si alza — poi parte il jiggle (`amp 0.07`,
+  `response 0.30`, `ζ 0.28`: prima 0.05 era appena percettibile) e il blocco
+  scivola nella sua cella.
 
 È una trasformazione di disegno: la griglia, le celle e il bersaglio del drop
 non cambiano.
@@ -112,6 +128,34 @@ Misure della formula:
 Verificato sulla shell vera (headless) chiamando le stesse funzioni del drag:
 colpo veloce di 60 px → `1.092 × 0.982`, e con la mano ferma scende a
 `1.007` dopo 150 ms e a `1.000` dopo 350 ms; al rilascio `1.000 × 1.000`.
+
+### Fluidezza e precisione del riordino
+
+Due cose facevano "laggare" il blocco portato al centro dello schermo:
+
+- **il puntatore veniva letto da un timer da 16 ms** (60 volte al secondo, ma su
+  un orologio che non è quello dei frame). Il timer sfarfalla contro il
+  compositor: due campioni in un frame, poi uno saltato, e il campione poteva
+  essere vecchio di un frame. Ora la lettura è appesa a `BEFORE_REDRAW`
+  (`Meta.LaterType.BEFORE_REDRAW`, con il timer solo come ripiego): un campione
+  per frame, quello nuovo, dentro il frame che si sta disegnando. In più il
+  campione doppio (evento di stage + lettura del puntatore) viene scartato, così
+  ogni frame fa il lavoro una volta sola;
+- **ogni campione ri-pacchettizzava tutto il pannello e riscriveva le celle**. La
+  griglia ora si fotografa una volta, alla presa (`packedSnapshot`), e il drag
+  lavora su quella: il layout non si muove sotto il blocco mentre lo porti in
+  giro, il che era anche il motivo per cui ogni tanto cadeva una cella più in
+  là. Il bersaglio si ricalcola solo se il blocco si è spostato di 3 px, così
+  due campioni dentro la stessa cella non toccano niente e sui confini i vicini
+  non sfarfallano più fra due celle.
+
+Misure in headless (stesse funzioni del drag, 300 campioni: costano poco perché
+qui il vetro non si disegna, ma il confronto vale):
+
+| lavoro per campione | prima | ora |
+| --- | --- | --- |
+| `updateTarget` + `dragTo` | ~0.035 ms | **0.010 ms** |
+| di cui solo il re-pack | 0.023 ms | 0 (una volta per drag) |
 
 **Attenzione**: `endDrag()` scrive il layout nel GSettings. Nei test va sempre
 riportato il blocco al suo punto di partenza prima di `end()`, oppure il layout
