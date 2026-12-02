@@ -52,24 +52,19 @@ spostava il widget di qualche pixel) e lo scivolamento torna a zero in ~120 ms
 senza rimbalzo.
 
 Il drag non è globale: vale **solo per i pulsanti** (e per i pallini del
-semaforo). Sui pulsanti le misure sono quelle del platter di iOS, molto più
-piccole: target di press 1.045 con molla 320 ms / bounce 0.37, rilascio 360 ms /
-bounce 0.40, e durante il trascinamento l'offset passa per una resistenza
-(`o / (1 + o·0.015)`) che lascia al massimo **+6%** lungo la direzione del tiro e
-`1/√along` di traverso. Una versione precedente arrivava al +16% su qualsiasi
-widget della finestra ed era quella che faceva "muovere tutto strano".
+semaforo). Sui pulsanti è la stessa ricetta dei pallini con le costanti molto
+più piccole: press 1.045 con molla 320 ms / bounce 0.37, rilascio 360 ms /
+bounce 0.40, allungamento `1 + dist/1400` con tetto **1.03** (i pallini 1.22),
+`across = 1/√along`, scivolamento oltre 30 px fino a **3 px** (pallini 6), perno
+sul bordo opposto al tiro che emerge dal centro nei primi 40 px.
 
-Come per i pallini, il **perno è il punto in cui premi** (non il centro): il
-pulsante si stira da dove lo tieni e il perno si avvicina al dito man mano che lo
-allontani, più uno **scivolamento di pochi pixel** (max 5 px oltre 24 px di
-tiro). Senza perno e senza scivolamento la deformazione era simmetrica intorno
-al centro e sembrava che il pulsante restasse fermo.
-
-La direzione è sempre uno dei due **assi** (quello dominante del tiro), mai
-obliqua: con una direzione a 45° la matrice anisotropa ha i termini fuori
-diagonale non nulli, e un rettangolo diventa un parallelogramma — si vede come
-un'inclinazione. Sugli assi il taglio è esattamente zero e il pulsante si
-allunga e basta.
+La direzione è quella **vera del dito**, diagonali comprese, ma lo stira è
+smorzato di `1 − 0.70·|sin 2θ|`: a 45° la deformazione obliqua di un rettangolo
+è un parallelogramma, cioè taglio, e si vede come inclinazione (2.2% di taglio
+senza smorzamento, 0.67% con). Sugli assi il taglio è esattamente zero e lo
+stira è pieno; in diagonale si sentono soprattutto direzione, perno e
+scivolamento. Una versione precedente arrivava al +16% su qualsiasi widget
+della finestra ed era quella che faceva "muovere tutto strano".
 
 ### Semaforo
 

@@ -1,6 +1,6 @@
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkbutton.c gtk-4.24.2/gtk/gtkbutton.c
 --- pristine-4.24.2/gtk/gtkbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 10:48:02.068254595 +0100
++++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 11:03:23.820836661 +0100
 @@ -72,6 +72,9 @@
  #include "gtkactionhelperprivate.h"
  #include "gtkbuildable.h"
@@ -105,7 +105,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static gboolean
-@@ -451,6 +510,250 @@
+@@ -451,6 +510,246 @@
    priv->child_type = child_type;
  }
  
@@ -189,7 +189,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +                      GtkWidget                *widget)
 +{
 +  graphene_point_t *press;
-+  double dx, dy, over, angle, along, across, ax, ay, slide, w, h;
++  double dx, dy, dist, angle, along, across, slide, w, h, r, ax, ay, t, skew, delta;
 +
 +  if (pulsar_button_is_dot (widget))
 +    return;
@@ -200,38 +200,35 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +
 +  dx = x - press->x;
 +  dy = y - press->y;
++  dist = sqrt (dx * dx + dy * dy);
 +
-+  /* SOLO ASSI. Con una direzione obliqua la matrice anisotropa ha i termini
-+   * fuori diagonale non nulli e un rettangolo diventa un parallelogramma:
-+   * si vede come se il pulsante si "inclinasse". Qui si prende l'asse
-+   * dominante del tiro e si stira solo quello: niente taglio, il pulsante si
-+   * allunga e basta. */
-+  if (fabs (dx) >= fabs (dy))
-+    {
-+      over = fabs (dx);
-+      angle = dx >= 0 ? 0.0 : G_PI;
-+    }
-+  else
-+    {
-+      over = fabs (dy);
-+      angle = dy >= 0 ? G_PI_2 : -G_PI_2;
-+    }
-+
-+  if (over < 6.0)
++  if (dist < 6.0)
 +    return;
 +
-+  /* Resistenza alla platter di iOS: l'offset e' smorzato, ma lo stiramento
-+   * deve vedersi. Massimo 6% lungo l'asse del tiro. */
-+  over = over - 6.0;
-+  over = over / (1.0 + over * 0.015);
++  /* Direzione vera del dito, diagonali comprese: la stessa ricetta dei
++   * pallini del semaforo (pulsar_stretch_dot), con le costanti molto piu'
++   * piccole. Su un cerchio la deformazione obliqua e' un'ellisse e non si
++   * nota; su un rettangolo diventa un parallelogramma, quindi qui la misura e'
++   * volutamente minuscola: 3% massimo lungo il tiro invece del 22%. */
++  angle = atan2 (dy, dx);
 +
-+  along = 1.0 + MIN (over * 0.12, 6.0) / 100.0;
-+  across = 1.0 / sqrt (along);
++  delta = CLAMP (dist / 1400.0, 0.0, 0.03);
 +
-+  /* Il perno e' il punto in cui hai premuto, non il centro: come i pallini del
-+   * semaforo il pulsante si stira DA dove lo tieni, e man mano che allontani
-+   * il dito il perno si sposta verso di lui. Con il perno al centro si
-+   * allargava in modo simmetrico e sembrava fermo. */
++  /* Il taglio di un rettangolo stirato in obliquo vale |ux*uy| * (s1-s2): e'
++   * massimo a 45 gradi ed e' quello che si vede come "inclinazione". Qui lo
++   * stira si smorza proprio in proporzione a |sin*cos| (0 sugli assi, 1 a 45
++   * gradi), cosi' tirando di traverso il pulsante segue il dito e scivola,
++   * ma non si piega. */
++  skew = fabs (2.0 * sin (angle) * cos (angle));
++  along = 1.0 + delta * (1.0 - 0.70 * skew);
++  across = CLAMP (1.0 / sqrt (along), 0.98, 1.0);
++
++  /* scivolamento: i pallini arrivano a 6 px, qui a 3 */
++  slide = dist > 30.0 ? MIN ((dist - 30.0) * 0.03, 3.0) : 0.0;
++
++  /* perno come i pallini: il bordo opposto al tiro resta fermo e il perno
++   * emerge dal centro nei primi 40 px, cosi' vicino al centro il pulsante e'
++   * praticamente com'era */
 +  w = gtk_widget_get_width (widget);
 +  h = gtk_widget_get_height (widget);
 +  ax = 0.5;
@@ -239,15 +236,14 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +
 +  if (w > 0 && h > 0)
 +    {
-+      double t = CLAMP (over / 40.0, 0.0, 1.0);
++      r = MIN (w, h) / 2.0;
++      ax = (w / 2.0 - r * cos (angle)) / w;
++      ay = (h / 2.0 - r * sin (angle)) / h;
 +
-+      ax = 0.5 + (CLAMP (press->x / w, 0.0, 1.0) - 0.5) * t;
-+      ay = 0.5 + (CLAMP (press->y / h, 0.0, 1.0) - 0.5) * t;
++      t = CLAMP ((dist - 6.0) / 40.0, 0.0, 1.0);
++      ax = 0.5 + (ax - 0.5) * t;
++      ay = 0.5 + (ay - 0.5) * t;
 +    }
-+
-+  /* e segue il dito di pochi pixel: e' quello che lo fa sembrare tirato
-+   * invece che solo gonfiato */
-+  slide = over > 24.0 ? MIN ((over - 24.0) * 0.05, 5.0) : 0.0;
 +
 +  _gtk_widget_jelly_pull_dir (widget, along, across, angle, slide, ax, ay, 300.0, 26.0);
 +}
@@ -356,7 +352,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_button_init (GtkButton *button)
  {
-@@ -473,6 +776,26 @@
+@@ -473,6 +772,26 @@
    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (priv->gesture), GTK_PHASE_CAPTURE);
    gtk_widget_add_controller (GTK_WIDGET (button), GTK_EVENT_CONTROLLER (priv->gesture));
  
