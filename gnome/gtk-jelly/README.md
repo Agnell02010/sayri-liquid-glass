@@ -19,16 +19,12 @@ cursore), non da una curva fissa.
 | `gtkwidgetprivate.h` | le dichiarazioni `_gtk_widget_jelly_*` |
 | `gtkbutton.c` | pallini del semaforo: press a 1.120, drag con stretch + scivolamento, simboli su tutti e tre all'hover, nessun simbolo durante il drag; gli altri pulsanti si allargano a 1.045 e, trascinati da premuti, si allungano da quella misura fino a 1.087 (esclusi quelli con la classe `draggable`, che si muovono davvero) |
 | `gtkwindowhandle.c` | un drag partito da un pulsante (pallini compresi) **non** muove la finestra |
-| `gtkrange.c` | la capsula di vetro dello slider, disegnata in Cairo (`_gtk_pulsar_draw_glass_liquid`) + il vetro liquido su pista e pomello |
-| `gtkpulsarglass.c` | **il vetro liquido**: rifrazione SDF, dispersione cromatica e speculare, in un pass per pixel con cache |
-| `gtkbutton.c` | il vetro liquido su ogni pulsante (rim più forte per `checked`/`suggested-action`) |
-| `gtkswitch.c` | il vetro liquido su pista **e** pomello del toggle |
-| `gtkcheckbutton.c` | il vetro liquido sull'indicatore di checkbox e radio |
+| `gtkrange.c` | la capsula di vetro dello slider, disegnata in Cairo (`_gtk_pulsar_draw_glass_liquid`) |
 | `gtkscale.c` | classe `jelly-capsule` sugli slider, così il pomello del tema può essere nascosto |
 | `gtkswitch.c` | molla sul pomello del toggle (1.20 × 1.32 al press), proporzionale alla velocità dello swipe |
 | `gtkcheckbutton.c`, `gtkentry.c` | molla al press/rilascio di checkbox e campi di testo |
 | `gtksettings.c` | carica `pulsar.css` e `pulsar-dark.css` a priorità `USER + 100/110` |
-| `gtkprivate.h` | `_gtk_pulsar_accent_color`, `_gtk_pulsar_draw_glass_liquid`, `_gtk_pulsar_liquid_glass` |
+| `gtkprivate.h` | `_gtk_pulsar_accent_color`, `_gtk_pulsar_draw_glass_liquid` |
 
 ### La deformazione
 
@@ -95,46 +91,6 @@ della finestra ed era quella che faceva "muovere tutto strano".
   `GTK_STATE_FLAG_PRELIGHT` sui fratelli con classe `close`/`minimize`/`maximize`;
 - **drag** → nessun simbolo, e la finestra non si muove (il gesto capture del
   bottone vince su quello della barra del titolo, anche nelle app libadwaita).
-
-### Il vetro liquido
-
-Il bordo di pulsanti, switch, checkbox e slider è un **pass di rifrazione** vero,
-non un gradiente: è il porting in C del shader SDF di
-[Kyant's Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) (Apache-2.0,
-Copyright 2025 Kyant), che cammina il campo di distanza di un rettangolo
-arrotondato e, entro `band` pixel dal bordo, sposta il campione verso l'esterno di
-
-```
-amount · (1 − sqrt(1 − x²))        x = 1 − distanza/band
-```
-
-cioè il profilo di un bordo di lente. Nella stessa banda i tre canali si
-campionano a raggi leggermente diversi (dispersione, 7 tap con pesi asimmetrici:
-frange caldo su un lato, freddo sull'altro) e uno speculare segue la normale del
-campo, quindi scivola lungo il lato e si stringe sulle curve.
-
-Un widget non può leggere cosa ha dietro, quindi le due cose che servono sono
-generate:
-
-- **ambiente**: il mondo illuminato che il bordo guarda — chiaro in alto, più
-  cupo in basso, con un riflesso morbido dove starebbe una finestra. È quello che
-  fa brillare il bordo anche su una superficie piatta;
-- **corpo**: quasi nulla. Un vetro è trasparente al centro: riempirlo di velo è
-esattamente ciò che lo faceva sembrare nebbia.
-
-Numeri: banda `clamp(0.30 × lato corto, 4, 14) px`, spostamento `0.90 × banda`,
-dispersione `0.55 × spostamento`, linee a spessore di 1-2 px (`exp(−px·2.4)`),
-seconda linea scura a 2 px dentro (lo spessore della lastra) e speculare
-`|dot(normale, luce)|⁶`. Intensità: pomello del toggle `1.0`, checkbox acceso
-`0.90`, pulsante `0.55` (`0.85` se acceso/suggerito), pista del toggle `0.70`,
-slider `0.95`/`0.62`.
-
-La lastra è una texture `GdkMemoryTexture` in RGBA premoltiplicato, costruita una
-volta e messa in cache su `(larghezza × altezza × raggio @ scala, intensità)`:
-192 voci, poi si svuota. A ogni frame è solo un `gtk_snapshot_append_texture`.
-Non usa GL: `GskGLShaderNode` è deprecato dal 4.16 e il renderer nuovo lo disegna
-rosa, quindi il pass è in CPU — su un pulsante 120×40 sono 4800 pixel, una volta
-sola.
 
 ## Installazione
 
@@ -218,8 +174,8 @@ Le app tornano alla GTK di sistema al primo riavvio.
 
 ## Note
 
-- La patch è per **4.24.2** esatta (13 file, ~3000 righe di diff, un file nuovo):
-  su un'altra versione va rifatta, non è un set di opzioni.
+- La patch è per **4.24.2** esatta (12 file, ~2470 righe di diff): su un'altra
+  versione va rifatta, non è un set di opzioni.
 - Build verificata senza warning (`ninja install`, EXIT 0); la fisica è stata
   misurata con una sonda che legge lo stato reale della lib installata
   (scala applicata subito, asse non resettato, `sag` 0.90 in rotazione,

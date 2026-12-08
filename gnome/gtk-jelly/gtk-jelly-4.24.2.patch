@@ -1,7 +1,7 @@
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkbutton.c gtk-4.24.2/gtk/gtkbutton.c
 --- pristine-4.24.2/gtk/gtkbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-08 19:28:57.460322022 +0100
-@@ -72,11 +72,15 @@
++++ gtk-4.24.2/gtk/gtkbutton.c	2026-12-02 11:17:15.838940197 +0100
+@@ -72,6 +72,9 @@
  #include "gtkactionhelperprivate.h"
  #include "gtkbuildable.h"
  #include "gtkgestureclick.h"
@@ -11,13 +11,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  #include "gtkeventcontrollerkey.h"
  #include "gtkbinlayout.h"
  #include "gtkimage.h"
- #include "gtklabel.h"
- #include "gtkmarshalers.h"
-+#include "gtkcssboxesprivate.h"
- #include "gtkprivate.h"
- #include "gtktypebuiltins.h"
- #include "gtkwidgetprivate.h"
-@@ -132,7 +136,6 @@
+@@ -132,7 +135,6 @@
    WIDGET_CHILD
  };
  
@@ -25,46 +19,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void gtk_button_dispose        (GObject            *object);
  static void gtk_button_set_property   (GObject            *object,
                                         guint               prop_id,
-@@ -196,6 +199,30 @@
- }
- 
- static void
-+gtk_button_snapshot (GtkWidget   *widget,
-+                     GtkSnapshot *snapshot)
-+{
-+  GtkCssBoxes boxes;
-+  GskRoundedRect box;
-+  gboolean vivid;
-+  int scale = gtk_widget_get_scale_factor (widget);
-+
-+  GTK_WIDGET_CLASS (gtk_button_parent_class)->snapshot (widget, snapshot);
-+
-+  /* Pulsar: every button carries the liquid glass of the theme — the body is
-+   * almost clear, the rim bends the light and catches the specular. A toggle
-+   * that is on (or a suggested action) keeps its accent fill from the theme
-+   * and gets a stronger rim, not a blue veil on top. */
-+  gtk_css_boxes_init (&boxes, widget);
-+  box = *gtk_css_boxes_get_border_box (&boxes);
-+
-+  vivid = gtk_widget_has_css_class (widget, "checked") ||
-+          gtk_widget_has_css_class (widget, "suggested-action");
-+
-+  _gtk_pulsar_liquid_glass (snapshot, &box, vivid ? 0.85 : 0.55, scale);
-+}
-+
-+static void
- gtk_button_class_init (GtkButtonClass *klass)
- {
-   GObjectClass *gobject_class;
-@@ -211,6 +238,7 @@
-   gobject_class->get_property = gtk_button_get_property;
- 
-   widget_class->unrealize = gtk_button_unrealize;
-+  widget_class->snapshot = gtk_button_snapshot;
-   widget_class->state_flags_changed = gtk_button_state_flags_changed;
-   widget_class->compute_expand = gtk_button_compute_expand;
-   widget_class->get_request_mode = gtk_button_get_request_mode;
-@@ -343,6 +371,12 @@
+@@ -343,6 +345,12 @@
    gtk_widget_class_set_css_name (widget_class, I_("button"));
  }
  
@@ -77,7 +32,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  click_pressed_cb (GtkGestureClick *gesture,
                    guint            n_press,
-@@ -358,6 +392,28 @@
+@@ -358,6 +366,28 @@
  
    if (!priv->activate_timeout)
      priv->button_down = TRUE;
@@ -106,7 +61,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static void
-@@ -370,6 +426,25 @@
+@@ -370,6 +400,25 @@
    GtkButton *button = GTK_BUTTON (widget);
  
    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
@@ -132,7 +87,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    gtk_button_do_release (button,
                           gtk_widget_is_sensitive (GTK_WIDGET (button)) &&
                           gtk_widget_contains (widget, x, y));
-@@ -385,7 +460,21 @@
+@@ -385,7 +434,21 @@
    if (priv->activate_timeout)
      gtk_button_finish_activate (button, FALSE);
  
@@ -154,7 +109,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static gboolean
-@@ -451,9 +540,271 @@
+@@ -451,6 +514,269 @@
    priv->child_type = child_type;
  }
  
@@ -188,11 +143,10 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +/* Pulsar: il tema disegna il simbolo (x, -, freccia) sugli stati :hover.
 + * Comportamento macOS: basta entrare su UN pallino e i simboli compaiono su
 + * tutti e tre; durante il trascinamento invece nessun simbolo. */
- static void
--gtk_button_init (GtkButton *button)
++static void
 +pulsar_dots_prelight (GtkWidget *dot,
 +                      gboolean   on)
- {
++{
 +  GtkWidget *parent = gtk_widget_get_parent (dot);
 +  GtkWidget *sibling;
 +
@@ -422,12 +376,10 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +  }
 +}
 +
-+static void
-+gtk_button_init (GtkButton *button){
-   GtkButtonPrivate *priv = gtk_button_get_instance_private (button);
-   GtkEventController *key_controller;
- 
-@@ -473,6 +824,26 @@
+ static void
+ gtk_button_init (GtkButton *button)
+ {
+@@ -473,6 +799,26 @@
    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (priv->gesture), GTK_PHASE_CAPTURE);
    gtk_widget_add_controller (GTK_WIDGET (button), GTK_EVENT_CONTROLLER (priv->gesture));
  
@@ -456,16 +408,8 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    g_signal_connect (key_controller, "key-released", G_CALLBACK (key_controller_key_released_cb), button);
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkcheckbutton.c gtk-4.24.2/gtk/gtkcheckbutton.c
 --- pristine-4.24.2/gtk/gtkcheckbutton.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkcheckbutton.c	2026-12-08 19:29:04.520250380 +0100
-@@ -32,6 +32,7 @@
- #include "gtkgestureclick.h"
- #include <glib/gi18n-lib.h>
- #include "gtklabel.h"
-+#include "gtkcssboxesprivate.h"
- #include "gtkprivate.h"
- #include "gtkshortcuttrigger.h"
- #include "gtkcssnodeprivate.h"
-@@ -378,6 +379,13 @@
++++ gtk-4.24.2/gtk/gtkcheckbutton.c	2026-11-30 18:55:22.549412715 +0100
+@@ -378,6 +378,13 @@
                    double           y,
                    GtkWidget       *widget)
  {
@@ -479,7 +423,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    if (gtk_widget_get_focus_on_click (widget) && !gtk_widget_has_focus (widget))
      gtk_widget_grab_focus (widget);
  }
-@@ -392,6 +400,9 @@
+@@ -392,6 +399,9 @@
    GtkCheckButton *self = GTK_CHECK_BUTTON (widget);
    GtkCheckButtonPrivate *priv = gtk_check_button_get_instance_private (self);
  
@@ -489,48 +433,6 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    if (priv->active && (priv->group_prev || priv->group_next))
      return;
  
-@@ -628,6 +639,33 @@
- }
- 
- static void
-+gtk_check_button_snapshot (GtkWidget   *widget,
-+                           GtkSnapshot *snapshot)
-+{
-+  GtkCheckButton *self = GTK_CHECK_BUTTON (widget);
-+  GtkCheckButtonPrivate *priv = gtk_check_button_get_instance_private (self);
-+  GtkCssBoxes boxes;
-+  GskRoundedRect box;
-+  int scale = gtk_widget_get_scale_factor (widget);
-+
-+  GTK_WIDGET_CLASS (gtk_check_button_parent_class)->snapshot (widget, snapshot);
-+
-+  /* Pulsar: the indicator is a plate of liquid glass too — round on a check,
-+   * a pill on the switch-like checks. The accent fill of the on state is the
-+   * theme's; the glass only adds the rim, with a little more weight when the
-+   * box is lit so the tick reads as something behind a lens. */
-+  if (priv->indicator_widget == NULL)
-+    return;
-+
-+  gtk_css_boxes_init (&boxes, priv->indicator_widget);
-+  box = *gtk_css_boxes_get_border_box (&boxes);
-+
-+  _gtk_pulsar_liquid_glass (snapshot, &box,
-+                            gtk_check_button_get_active (self) ? 0.90 : 0.65,
-+                            scale);
-+}
-+
-+static void
- gtk_check_button_class_init (GtkCheckButtonClass *class)
- {
-   GObjectClass *object_class = G_OBJECT_CLASS (class);
-@@ -640,6 +678,7 @@
-   object_class->get_property = gtk_check_button_get_property;
- 
-   widget_class->state_flags_changed = gtk_check_button_state_flags_changed;
-+  widget_class->snapshot = gtk_check_button_snapshot;
-   widget_class->focus = gtk_check_button_focus;
- 
-   class->activate = gtk_check_button_real_activate;
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkentry.c gtk-4.24.2/gtk/gtkentry.c
 --- pristine-4.24.2/gtk/gtkentry.c	2026-11-22 18:37:38.000000000 +0100
 +++ gtk-4.24.2/gtk/gtkentry.c	2026-11-30 18:55:22.550257083 +0100
@@ -569,20 +471,13 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkprivate.h gtk-4.24.2/gtk/gtkprivate.h
 --- pristine-4.24.2/gtk/gtkprivate.h	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkprivate.h	2026-12-08 19:28:44.929449628 +0100
-@@ -157,6 +157,21 @@
++++ gtk-4.24.2/gtk/gtkprivate.h	2026-11-30 18:55:22.551046918 +0100
+@@ -157,6 +157,14 @@
                                       GdkCrossingMode  mode,
                                       GdkDrop         *drop);
  
 +/* Pulsar: accent color of the desktop, used to tint the liquid glass */
 +void _gtk_pulsar_accent_color (GdkRGBA *color);
-+
-+/* Pulsar: the liquid glass of switches, checks, buttons and sliders. The
-+ * refraction is the SDF shader of Kyant's Backdrop, ported to pixels here. */
-+void _gtk_pulsar_liquid_glass (GtkSnapshot          *snapshot,
-+                               const GskRoundedRect *box,
-+                               double                intensity,
-+                               int                   scale);
 +void _gtk_pulsar_draw_glass_liquid (cairo_t       *cr,
 +                                    double         width,
 +                                    double         height,
@@ -592,451 +487,9 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  #ifdef G_OS_WIN32
  
  void _gtk_load_dll_with_libgtk3_manifest (const wchar_t *dllname);
-diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkpulsarglass.c gtk-4.24.2/gtk/gtkpulsarglass.c
---- pristine-4.24.2/gtk/gtkpulsarglass.c	1970-01-01 01:00:00.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkpulsarglass.c	2026-12-08 19:31:47.912637605 +0100
-@@ -0,0 +1,438 @@
-+/* GTK - The GIMP Toolkit
-+ * gtkpulsarglass.c: the Liquid Glass overlay of the Pulsar theme
-+ *
-+ * Copyright (C) 2026 the Pulsar project
-+ *
-+ * This library is free software; you can redistribute it and/or
-+ * modify it under the terms of the GNU Lesser General Public
-+ * License as published by the Free Software Foundation; either
-+ * version 2 of the License, or (at your option) any later version.
-+ *
-+ * The refraction is a port of the signed-distance-field shaders of
-+ * Kyant's Backdrop (https://github.com/Kyant0/AndroidLiquidGlass),
-+ * Copyright 2025 Kyant, licensed under the Apache License 2.0.
-+ */
-+
-+/*
-+ * The shader this comes from walks the signed distance field of a rounded
-+ * rect and, within `band` pixels of the rim, bends the sample outwards by
-+ * amount * (1 - sqrt(1 - x^2)): the edge behaves like the border of a lens.
-+ * The same band samples the three channels at slightly different radii, and a
-+ * specular follows the field normal, which is what makes the rim look wet.
-+ *
-+ * A widget cannot read what is behind it, so the two things the shader needs
-+ * are generated here:
-+ *
-+ *  - the ENVIRONMENT, the lit world the rim looks out on. Bright at the top,
-+ *    darker at the bottom, with a glare where a window would be. This is what
-+ *    the rim shows, and it is why a glass edge is bright even on a flat page.
-+ *  - the BODY, which is almost nothing: a glass plate is clear in the middle.
-+ *    Only the rim carries weight. Filling the body with a veil is what made
-+ *    the first attempt look like fog instead of glass.
-+ */
-+
-+#include "config.h"
-+
-+#include <math.h>
-+
-+#include "gtkprivate.h"
-+#include "gtksnapshot.h"
-+#include "gtksettings.h"
-+
-+#include <gdk/gdk.h>
-+#include <gsk/gsk.h>
-+
-+/* ---------------------------------------------------------------------------
-+ * Field math
-+ */
-+
-+static inline double
-+pg_clamp (double v, double lo, double hi)
-+{
-+  return v < lo ? lo : (v > hi ? hi : v);
-+}
-+
-+/* circleMap(x) = 1 - sqrt(1 - x^2), the falloff of the reference shader: the
-+ * bend is strongest on the rim and dies out exactly `band` pixels inside. */
-+static inline double
-+pg_circle_map (double x)
-+{
-+  if (x <= 0.0)
-+    return 0.0;
-+  if (x >= 1.0)
-+    return 1.0;
-+
-+  return 1.0 - sqrt (1.0 - x * x);
-+}
-+
-+static double
-+pg_sd_round_rect (double x,
-+                  double y,
-+                  double hx,
-+                  double hy,
-+                  double r)
-+{
-+  double qx = fabs (x) - (hx - r);
-+  double qy = fabs (y) - (hy - r);
-+  double ax = MAX (qx, 0.0);
-+  double ay = MAX (qy, 0.0);
-+
-+  return MIN (MAX (qx, qy), 0.0) + sqrt (ax * ax + ay * ay) - r;
-+}
-+
-+static void
-+pg_grad_sd (double  x,
-+            double  y,
-+            double  hx,
-+            double  hy,
-+            double  r,
-+            double *gx,
-+            double *gy)
-+{
-+  double qx = fabs (x) - (hx - r);
-+  double qy = fabs (y) - (hy - r);
-+
-+  if (qx >= 0.0 || qy >= 0.0)
-+    {
-+      double ax = MAX (qx, 0.0);
-+      double ay = MAX (qy, 0.0);
-+      double l = sqrt (ax * ax + ay * ay);
-+
-+      if (l < 1e-6)
-+        {
-+          *gx = 0.0;
-+          *gy = 0.0;
-+        }
-+      else
-+        {
-+          *gx = (x < 0.0 ? -1.0 : 1.0) * ax / l;
-+          *gy = (y < 0.0 ? -1.0 : 1.0) * ay / l;
-+        }
-+    }
-+  else if (qx > qy)
-+    {
-+      *gx = x < 0.0 ? -1.0 : 1.0;
-+      *gy = 0.0;
-+    }
-+  else
-+  {
-+    *gx = 0.0;
-+    *gy = y < 0.0 ? -1.0 : 1.0;
-+  }
-+}
-+
-+/* The environment the rim looks out on: light from above, a soft glare where
-+ * a window would be, and a cool floor. `y` is in device pixels of the plate;
-+ * `h` is its height, so the field follows the size of the widget instead of
-+ * being a fixed picture. */
-+static void
-+pg_environment (double  x,
-+                double  y,
-+                double  w,
-+                double  h,
-+                float   out[3])
-+{
-+  double u = x / w;
-+  double v = y / h;
-+  double ramp = 1.22 - 0.92 * v;
-+  double dx = (u - 0.26) * 2.0;
-+  double dy = (v - 0.06) * 3.0;
-+  double glare = 1.0 / (1.0 + 7.0 * (dx * dx + dy * dy));
-+
-+  out[0] = (float) pg_clamp (0.80 * ramp + 0.62 * glare, 0.0, 1.0);
-+  out[1] = (float) pg_clamp (0.83 * ramp + 0.62 * glare, 0.0, 1.0);
-+  out[2] = (float) pg_clamp (0.90 * ramp + 0.58 * glare, 0.0, 1.0);
-+}
-+
-+/* ---------------------------------------------------------------------------
-+ * The texture
-+ */
-+
-+static GdkTexture *
-+pulsar_glass_build (int     width,
-+                    int     height,
-+                    int     radius,
-+                    int     scale,
-+                    double  intensity)
-+{
-+  guchar *data;
-+  gsize stride;
-+  int w, h;
-+  double hx, hy, r, band, amount, dispersion, depth;
-+  double nx, ny;
-+  int x, y;
-+
-+  w = MAX (width * scale, 2);
-+  h = MAX (height * scale, 2);
-+  stride = (gsize) w * 4;
-+
-+  hx = w * 0.5;
-+  hy = h * 0.5;
-+  r = pg_clamp (radius * scale, 0.0, MIN (hx, hy));
-+
-+  /* a band of a third of the short side: never thinner than 5px (below that
-+   * there is no room to bend anything), never thicker than 18px, so a card is
-+   * not all rim. */
-+  band = pg_clamp (MIN (w, h) * 0.30, 4.0 * scale, 14.0 * scale);
-+  amount = band * 0.90;
-+  dispersion = amount * 0.55;
-+  depth = 0.42;
-+
-+  /* light from the top left, as on the reference: the specular follows the
-+   * field normal, so it slides along the rim of a rect and hugs the curve at
-+   * the corners. */
-+  nx = cos (-G_PI / 4.2);
-+  ny = sin (-G_PI / 4.2);
-+
-+  data = g_malloc0 (stride * h);
-+
-+  for (y = 0; y < h; y++)
-+    {
-+      guchar *row = data + y * stride;
-+
-+      for (x = 0; x < w; x++)
-+        {
-+          double cx = x + 0.5 - hx;
-+          double cy = y + 0.5 - hy;
-+          double sd = pg_sd_round_rect (cx, cy, hx, hy, r);
-+          double cover, edge, push, gx, gy, gl, spec, alpha;
-+          float c[3];
-+          double l;
-+          guchar *px = row + x * 4;
-+
-+          /* one pixel of antialiasing on the boundary */
-+          cover = pg_clamp (0.5 - sd, 0.0, 1.0);
-+          if (cover <= 0.0)
-+            continue;
-+
-+          /* 1 on the rim, 0 `band` pixels inside */
-+          edge = pg_clamp (1.0 + sd / band, 0.0, 1.0);
-+
-+          pg_grad_sd (cx, cy, hx, hy, r, &gx, &gy);
-+
-+          if (gx == 0.0 && gy == 0.0)
-+            {
-+              gx = -1.0;
-+              gy = 0.0;
-+            }
-+
-+          /* the bend pulls the sample inwards: the rim shows what is under
-+           * it, magnified, which is exactly what a lens does */
-+          push = pg_circle_map (edge) * amount;
-+
-+          {
-+            /* mix the field normal with the direction from the centre: along
-+             * a straight side the two agree, at the ends of a pill the radial
-+             * part rounds the bend off, like the depth term of the shader */
-+            double rx = hx > 1.0 ? cx / hx : 0.0;
-+            double ry = hy > 1.0 ? cy / hy : 0.0;
-+            double rl = sqrt (rx * rx + ry * ry);
-+
-+            if (rl > 1e-6)
-+              {
-+                gx -= depth * rx / rl;
-+                gy -= depth * ry / rl;
-+              }
-+
-+            l = sqrt (gx * gx + gy * gy);
-+            if (l > 1e-6)
-+              {
-+                gx /= l;
-+                gy /= l;
-+              }
-+          }
-+
-+          if (dispersion > 0.01 && edge > 0.02)
-+            {
-+              /* seven taps along the same direction, as the dispersion shader:
-+               * the weights are asymmetric on purpose, so the fringe reads
-+               * warm on one side of the rim and cold on the other. */
-+              static const double tap[7] = { 1.0, 2.0 / 3.0, 1.0 / 3.0, 0.0,
-+                                             -1.0 / 3.0, -2.0 / 3.0, -1.0 };
-+              float acc[3] = { 0.0f, 0.0f, 0.0f };
-+
-+              for (int i = 0; i < 7; i++)
-+                {
-+                  double k = tap[i] * dispersion * pg_circle_map (edge);
-+                  double sx = x + 0.5 + push * gx + k * gx;
-+                  double sy = y + 0.5 + push * gy + k * gy;
-+                  float sm[3];
-+
-+                  pg_environment (sx, sy, w, h, sm);
-+
-+                  switch (i)
-+                    {
-+                    case 0:
-+                      acc[0] += sm[0] * 0.34f;
-+                      acc[1] += sm[1] * 0.16f;
-+                      acc[2] += sm[2] * 0.06f;
-+                      break;
-+                    case 1:
-+                      acc[0] += sm[0] * 0.30f;
-+                      acc[1] += sm[1] * 0.20f;
-+                      acc[2] += sm[2] * 0.10f;
-+                      break;
-+                    case 2:
-+                      acc[0] += sm[0] * 0.24f;
-+                      acc[1] += sm[1] * 0.28f;
-+                      acc[2] += sm[2] * 0.14f;
-+                      break;
-+                    case 3:
-+                      acc[0] += sm[0] * 0.06f;
-+                      acc[1] += sm[1] * 0.30f;
-+                      acc[2] += sm[2] * 0.30f;
-+                      break;
-+                    case 4:
-+                      acc[0] += sm[0] * 0.10f;
-+                      acc[1] += sm[1] * 0.26f;
-+                      acc[2] += sm[2] * 0.32f;
-+                      break;
-+                    case 5:
-+                      acc[0] += sm[0] * 0.08f;
-+                      acc[1] += sm[1] * 0.18f;
-+                      acc[2] += sm[2] * 0.34f;
-+                      break;
-+                    default:
-+                      acc[0] += sm[0] * 0.06f;
-+                      acc[1] += sm[1] * 0.14f;
-+                      acc[2] += sm[2] * 0.36f;
-+                      break;
-+                    }
-+                }
-+
-+              c[0] = acc[0];
-+              c[1] = acc[1];
-+              c[2] = acc[2];
-+            }
-+          else
-+            {
-+              pg_environment (x + 0.5 + push * gx, y + 0.5 + push * gy, w, h, c);
-+            }
-+
-+          /* How far inside the boundary this pixel is, in device pixels. The
-+           * specular is a LINE on the boundary, not a band: a band reads as
-+           * chrome. The refraction itself keeps a soft glow, so the bent
-+           * environment shows without hiding the fill under it. */
-+          {
-+            double px = (1.0 - edge) * band;
-+            double line = exp (-px * 2.4);
-+            double glow = exp (-px * 0.42);
-+            double thick;
-+            double spec_w;
-+
-+            /* the thickness of the plate: the bright rim has a darker twin a
-+             * pixel or two inside, which is what makes the edge read as a
-+             * slab of glass instead of a drawn border */
-+            thick = exp (-(px - 2.0 * scale) * (px - 2.0 * scale) * 2.2);
-+
-+            /* |dot(field normal, light)|^6: tight, so it sits where the rim
-+             * faces the light and fades around the curve */
-+            gl = fabs (gx * nx + gy * ny);
-+            gl = gl * gl * gl;
-+            gl = gl * gl;
-+
-+            spec = gl * line * (0.45 + 0.30 * intensity);
-+            spec_w = pg_clamp (spec, 0.0, 1.0);
-+
-+            alpha = cover * (0.02
-+                             + glow * (0.06 + 0.13 * intensity)
-+                             + line * (0.14 + 0.18 * intensity)
-+                             + spec);
-+
-+            if (alpha <= 0.002)
-+              continue;
-+
-+            /* the dark twin sits under the bright rim, so it is added by
-+             * darkening the colour rather than by another layer */
-+            c[0] = (float) (c[0] * (1.0 - 0.55 * thick));
-+            c[1] = (float) (c[1] * (1.0 - 0.55 * thick));
-+            c[2] = (float) (c[2] * (1.0 - 0.55 * thick));
-+
-+            /* the specular is white light on the glass, not a wash of the
-+             * environment: mix towards white only where it is strong */
-+            c[0] = (float) (c[0] * (1.0 - spec_w) + spec_w);
-+            c[1] = (float) (c[1] * (1.0 - spec_w) + spec_w);
-+            c[2] = (float) (c[2] * (1.0 - spec_w) + spec_w);
-+
-+            alpha = pg_clamp (alpha, 0.0, 1.0);
-+          }
-+
-+          /* premultiplied RGBA, which is what GDK expects below */
-+          px[0] = (guchar) (pg_clamp (c[0], 0.0, 1.0) * alpha * 255.0 + 0.5);
-+          px[1] = (guchar) (pg_clamp (c[1], 0.0, 1.0) * alpha * 255.0 + 0.5);
-+          px[2] = (guchar) (pg_clamp (c[2], 0.0, 1.0) * alpha * 255.0 + 0.5);
-+          px[3] = (guchar) (alpha * 255.0 + 0.5);
-+        }
-+    }
-+
-+  {
-+    GBytes *bytes = g_bytes_new_take (data, stride * h);
-+    GdkTexture *texture = gdk_memory_texture_new (w, h, GDK_MEMORY_R8G8B8A8_PREMULTIPLIED,
-+                                                  bytes, stride);
-+    g_bytes_unref (bytes);
-+    return texture;
-+  }
-+}
-+
-+static GHashTable *pulsar_glass_cache = NULL;
-+
-+/**
-+ * _gtk_pulsar_liquid_glass:
-+ * @snapshot: where to draw
-+ * @box: the rounded rect to fill (usually a CSS border or padding box)
-+ * @intensity: 0..1, how much weight the rim carries
-+ * @scale: the device scale factor of the widget
-+ *
-+ * Paints the liquid glass of the theme over @box. The texture is cached on
-+ * everything that changes its pixels (size, radius, intensity, scale), so a
-+ * window full of widgets uploads each of them once.
-+ */
-+void
-+_gtk_pulsar_liquid_glass (GtkSnapshot          *snapshot,
-+                          const GskRoundedRect *box,
-+                          double                intensity,
-+                          int                   scale)
-+{
-+  GdkTexture *texture;
-+  graphene_rect_t b;
-+  char *key;
-+  int width, height, radius;
-+
-+  if (snapshot == NULL || box == NULL)
-+    return;
-+
-+  b = box->bounds;
-+  if (b.size.width < 6.0 || b.size.height < 6.0)
-+    return;
-+
-+  intensity = pg_clamp (intensity, 0.0, 1.0);
-+  scale = MAX (scale, 1);
-+
-+  radius = (int) CLAMP (box->corner[GSK_CORNER_TOP_LEFT].width, 0.0,
-+                        MIN (b.size.width, b.size.height) * 0.5);
-+  width = (int) ceil (b.size.width);
-+  height = (int) ceil (b.size.height);
-+
-+  key = g_strdup_printf ("%dx%dx%d@%d.%.2f", width, height, radius, scale, intensity);
-+
-+  if (pulsar_glass_cache == NULL)
-+    pulsar_glass_cache = g_hash_table_new_full (g_str_hash, g_str_equal, g_free,
-+                                                g_object_unref);
-+
-+  texture = g_hash_table_lookup (pulsar_glass_cache, key);
-+  if (texture == NULL)
-+    {
-+      texture = pulsar_glass_build (width, height, radius, scale, intensity);
-+      g_hash_table_insert (pulsar_glass_cache, g_strdup (key), texture);
-+
-+      /* a theme change resizes every widget at once: keeping the old plates
-+       * around would leak a texture per state forever */
-+      if (g_hash_table_size (pulsar_glass_cache) > 192)
-+        g_hash_table_remove_all (pulsar_glass_cache);
-+    }
-+
-+  g_free (key);
-+
-+  if (texture != NULL)
-+    gtk_snapshot_append_texture (snapshot, texture, &b);
-+}
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkrange.c gtk-4.24.2/gtk/gtkrange.c
 --- pristine-4.24.2/gtk/gtkrange.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkrange.c	2026-12-08 19:29:05.469402121 +0100
++++ gtk-4.24.2/gtk/gtkrange.c	2026-11-30 19:37:12.345814190 +0100
 @@ -38,6 +38,7 @@
  #include "gtkgesturedrag.h"
  #include "gtkgesturelongpressprivate.h"
@@ -1492,25 +945,11 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  static void
  gtk_range_render_trough (GtkGizmo    *gizmo,
                           GtkSnapshot *snapshot)
-@@ -1770,7 +2204,214 @@
+@@ -1770,7 +2204,186 @@
        gtk_snapshot_pop (snapshot);
      }
  
 -  gtk_widget_snapshot_child (GTK_WIDGET (gizmo), priv->slider_widget, snapshot);
-+  /* Pulsar: the trough is a plate of liquid glass as well, so the track reads
-+   * as a lens even when nobody is touching the slider. Under the handle, not
-+   * over it: the handle has its own plate. */
-+  if (!GTK_IS_COLOR_SCALE (GTK_WIDGET (range)))
-+    {
-+      GtkCssBoxes gboxes;
-+      GskRoundedRect gbox;
-+
-+      gtk_css_boxes_init (&gboxes, GTK_WIDGET (gizmo));
-+      gbox = *gtk_css_boxes_get_border_box (&gboxes);
-+      _gtk_pulsar_liquid_glass (snapshot, &gbox, 0.62,
-+                                gtk_widget_get_scale_factor (widget));
-+    }
-+
 +  range_draw_glass (range, GTK_WIDGET (gizmo), snapshot);
 +
 +  /* While the capsule is on screen the theme's own knob (and its active SVG)
@@ -1519,21 +958,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
 +  if (!(range_glass_active (range) &&
 +        priv->glass_t > 0.002 &&
 +        !GTK_IS_COLOR_SCALE (GTK_WIDGET (range))))
-+    {
-+      graphene_rect_t hb;
-+      GskRoundedRect hbox;
-+
-+      gtk_widget_snapshot_child (GTK_WIDGET (gizmo), priv->slider_widget, snapshot);
-+
-+      /* the handle at rest is a small capsule of glass, not a flat pill */
-+      if (gtk_widget_compute_bounds (priv->slider_widget, GTK_WIDGET (gizmo), &hb))
-+        {
-+          gsk_rounded_rect_init_from_rect (&hbox, &hb,
-+                                           MIN (hb.size.width, hb.size.height) * 0.5f);
-+          _gtk_pulsar_liquid_glass (snapshot, &hbox, 0.95,
-+                                    gtk_widget_get_scale_factor (widget));
-+        }
-+    }
++    gtk_widget_snapshot_child (GTK_WIDGET (gizmo), priv->slider_widget, snapshot);
 +}
 +
 +/* ===================== Pulsar animated slide =====================
@@ -1708,7 +1133,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static void
-@@ -1787,6 +2428,19 @@
+@@ -1787,6 +2400,19 @@
    priv->grab_location = location;
  
    gtk_widget_add_css_class (GTK_WIDGET (range), "dragging");
@@ -1728,7 +1153,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static void
-@@ -1816,6 +2470,10 @@
+@@ -1816,6 +2442,10 @@
    update_zoom_state (range, FALSE);
  
    gtk_widget_remove_css_class (GTK_WIDGET (range), "dragging");
@@ -1739,7 +1164,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  }
  
  static GtkScrollType
-@@ -2068,6 +2726,9 @@
+@@ -2068,6 +2698,9 @@
      }
    else if (mouse_location == priv->trough_widget &&
             (source == GDK_SOURCE_TOUCHSCREEN ||
@@ -1749,7 +1174,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
              (primary_warps && !shift_pressed && button == GDK_BUTTON_PRIMARY) ||
              (!primary_warps && shift_pressed && button == GDK_BUTTON_PRIMARY) ||
              (!primary_warps && button == GDK_BUTTON_MIDDLE)))
-@@ -2092,7 +2753,9 @@
+@@ -2092,7 +2725,9 @@
  
        range_grab_add (range, priv->slider_widget);
  
@@ -1760,7 +1185,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
      }
    else if (mouse_location == priv->trough_widget &&
             ((primary_warps && shift_pressed && button == GDK_BUTTON_PRIMARY) ||
-@@ -2459,6 +3122,8 @@
+@@ -2459,6 +3094,8 @@
        mouse_x = start_x + offset_x;
        mouse_y = start_y + offset_y;
        priv->in_drag = TRUE;
@@ -1934,7 +1359,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  const cairo_font_options_t *
 diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/gtkswitch.c gtk-4.24.2/gtk/gtkswitch.c
 --- pristine-4.24.2/gtk/gtkswitch.c	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/gtkswitch.c	2026-12-08 19:28:57.997316566 +0100
++++ gtk-4.24.2/gtk/gtkswitch.c	2026-12-01 19:05:43.772194163 +0100
 @@ -76,6 +76,7 @@
  #include "gtkswitch.h"
  
@@ -1963,45 +1388,24 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
  };
  
  struct _GtkSwitchClass
-@@ -220,6 +227,37 @@
+@@ -220,6 +227,16 @@
  }
  
  static void
 +gtk_switch_snapshot (GtkWidget   *widget,
 +                     GtkSnapshot *snapshot)
 +{
-+  GtkSwitch *self = GTK_SWITCH (widget);
-+  graphene_rect_t b;
-+  GskRoundedRect box;
-+  int scale = gtk_widget_get_scale_factor (widget);
-+
++  /* Nothing of ours on top any more: the switch is drawn entirely by the
++   * theme (track, hue, handle, pressed state). We only keep the jelly, which
++   * is a transform of the handle child applied by GtkWidget itself. */
 +  GTK_WIDGET_CLASS (gtk_switch_parent_class)->snapshot (widget, snapshot);
-+
-+  /* Pulsar: the track and the handle are two plates of liquid glass. The
-+   * handle comes second, so its rim sits over the track's and the lens reads
-+   * as floating instead of being cut out of the track. Both stay neutral: the
-+   * colour of the state is the fill the theme already paints, and a tinted
-+   * plate would drag it towards a third hue. */
-+  if (gtk_widget_compute_bounds (widget, widget, &b))
-+    {
-+      gsk_rounded_rect_init_from_rect (&box, &b,
-+                                       MIN (b.size.width, b.size.height) * 0.5f);
-+      _gtk_pulsar_liquid_glass (snapshot, &box, 0.70, scale);
-+    }
-+
-+  if (gtk_widget_compute_bounds (self->slider, widget, &b))
-+    {
-+      gsk_rounded_rect_init_from_rect (&box, &b,
-+                                       MIN (b.size.width, b.size.height) * 0.5f);
-+      _gtk_pulsar_liquid_glass (snapshot, &box, 1.0, scale);
-+    }
 +}
 +
 +static void
  gtk_switch_click_gesture_pressed (GtkGestureClick *gesture,
                                    int              n_press,
                                    double           x,
-@@ -228,6 +266,14 @@
+@@ -228,6 +245,14 @@
  {
    graphene_rect_t switch_bounds;
  
@@ -2016,7 +1420,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    if (!gtk_widget_compute_bounds (GTK_WIDGET (self), GTK_WIDGET (self), &switch_bounds))
      return;
  
-@@ -250,6 +296,11 @@
+@@ -250,6 +275,11 @@
  
    sequence = gtk_gesture_single_get_current_sequence (GTK_GESTURE_SINGLE (gesture));
  
@@ -2028,7 +1432,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    if (gtk_widget_contains (GTK_WIDGET (self), x, y) &&
        gtk_gesture_handles_sequence (GTK_GESTURE (gesture), sequence))
      {
-@@ -269,6 +320,44 @@
+@@ -269,6 +299,44 @@
  
    width = gtk_widget_get_width (widget);
  
@@ -2073,7 +1477,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    if (direction == GTK_PAN_DIRECTION_LEFT)
      offset = -offset;
  
-@@ -295,6 +384,10 @@
+@@ -295,6 +363,10 @@
    GdkEventSequence *sequence;
    gboolean active;
  
@@ -2084,7 +1488,7 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    sequence = gtk_gesture_single_get_current_sequence (GTK_GESTURE_SINGLE (gesture));
  
    if (gtk_gesture_get_sequence_state (GTK_GESTURE (gesture), sequence) == GTK_EVENT_SEQUENCE_CLAIMED)
-@@ -609,6 +702,7 @@
+@@ -609,6 +681,7 @@
    gobject_class->dispose = gtk_switch_dispose;
    gobject_class->finalize = gtk_switch_finalize;
  
@@ -2996,14 +2400,3 @@ diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-
    gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (self->drag_gesture));
  }
  
-diff -ruN '--exclude=build' '--exclude=subprojects' '--exclude=*.orig' pristine-4.24.2/gtk/meson.build gtk-4.24.2/gtk/meson.build
---- pristine-4.24.2/gtk/meson.build	2026-11-22 18:37:38.000000000 +0100
-+++ gtk-4.24.2/gtk/meson.build	2026-12-08 19:18:15.560166479 +0100
-@@ -329,6 +329,7 @@
-   'gtkprintdialog.c',
-   'gtkprogressbar.c',
-   'gtkpropertylookuplistmodel.c',
-+  'gtkpulsarglass.c',
-   'gtkrange.c',
-   'gtkrecentmanager.c',
-   'gtkrenderbackground.c',
