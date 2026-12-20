@@ -1,0 +1,5774 @@
+{
+ "semantics-01-homeA.xml": [
+  {
+   "d": 13,
+   "label": "Ascolta ora",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    39,
+    168,
+    1041,
+    273
+   ],
+   "dp": [
+    14.9,
+    64.0,
+    396.6,
+    104.0
+   ],
+   "dp_wh": [
+    381.7,
+    40.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Christmas hits\n‘TIS THE SEASON\nChristmas hits",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    273,
+    1080,
+    386
+   ],
+   "dp": [
+    0.0,
+    104.0,
+    411.4,
+    147.0
+   ],
+   "dp_wh": [
+    411.4,
+    43.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Ultimate Christmas Hits\nDean Martin",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    273,
+    399,
+    386
+   ],
+   "dp": [
+    14.9,
+    104.0,
+    152.0,
+    147.0
+   ],
+   "dp_wh": [
+    137.1,
+    43.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Christmas Coffeehouse\nFrank Sinatra",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    399,
+    273,
+    759,
+    386
+   ],
+   "dp": [
+    152.0,
+    104.0,
+    289.1,
+    147.0
+   ],
+   "dp_wh": [
+    137.1,
+    43.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Cozy Christmas\nPentatonix",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    759,
+    273,
+    1080,
+    386
+   ],
+   "dp": [
+    289.1,
+    104.0,
+    411.4,
+    147.0
+   ],
+   "dp_wh": [
+    122.3,
+    43.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Speed dial\nSpeed dial",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    386,
+    1080,
+    811
+   ],
+   "dp": [
+    0.0,
+    147.0,
+    411.4,
+    309.0
+   ],
+   "dp_wh": [
+    411.4,
+    161.9
+   ]
+  },
+  {
+   "d": 15,
+   "label": "RCKSTRL!VING\nHXG, tana e Quavo",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    496,
+    399,
+    811
+   ],
+   "dp": [
+    14.9,
+    189.0,
+    152.0,
+    309.0
+   ],
+   "dp_wh": [
+    137.1,
+    120.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Quick picks\nQuick picks",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    0,
+    811,
+    1080,
+    2392
+   ],
+   "dp": [
+    0.0,
+    309.0,
+    411.4,
+    911.2
+   ],
+   "dp_wh": [
+    411.4,
+    602.3
+   ]
+  },
+  {
+   "d": 15,
+   "label": "I Just Came To Pop It\nE\nOffset",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    921,
+    900,
+    1071
+   ],
+   "dp": [
+    0.0,
+    350.9,
+    342.9,
+    408.0
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    953,
+    861,
+    1037
+   ],
+   "dp": [
+    296.0,
+    363.0,
+    328.0,
+    395.0
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "AHH YEA\nE\nPlayboi Carti",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    921,
+    1080,
+    1071
+   ],
+   "dp": [
+    342.9,
+    350.9,
+    411.4,
+    408.0
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)\nE\nDon Toliver",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1071,
+    900,
+    1221
+   ],
+   "dp": [
+    0.0,
+    408.0,
+    342.9,
+    465.1
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    1103,
+    861,
+    1187
+   ],
+   "dp": [
+    296.0,
+    420.2,
+    328.0,
+    452.2
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "NOW OR NEVER\nE\nTKANDZ",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    1071,
+    1080,
+    1221
+   ],
+   "dp": [
+    342.9,
+    408.0,
+    411.4,
+    465.1
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Super Turnt Up\nE\nMolly Santana",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1221,
+    900,
+    1371
+   ],
+   "dp": [
+    0.0,
+    465.1,
+    342.9,
+    522.3
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    1253,
+    861,
+    1337
+   ],
+   "dp": [
+    296.0,
+    477.3,
+    328.0,
+    509.3
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "RCKSTRL!VING\nE\nHXG",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    1221,
+    1080,
+    1371
+   ],
+   "dp": [
+    342.9,
+    465.1,
+    411.4,
+    522.3
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 15,
+   "label": "CATHEDRAL CUT\nE\ndiamond*",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1371,
+    900,
+    1521
+   ],
+   "dp": [
+    0.0,
+    522.3,
+    342.9,
+    579.4
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    1404,
+    861,
+    1488
+   ],
+   "dp": [
+    296.0,
+    534.9,
+    328.0,
+    566.9
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Baguettes On My Wrist\nE\nBSZ2",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    1371,
+    1080,
+    1521
+   ],
+   "dp": [
+    342.9,
+    522.3,
+    411.4,
+    579.4
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 13,
+   "label": "",
+   "cls": "FrameLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1542,
+    1040,
+    2392
+   ],
+   "dp": [
+    14.9,
+    587.4,
+    396.2,
+    911.2
+   ],
+   "dp_wh": [
+    381.3,
+    323.8
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "FrameLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1542,
+    1040,
+    2392
+   ],
+   "dp": [
+    14.9,
+    587.4,
+    396.2,
+    911.2
+   ],
+   "dp_wh": [
+    381.3,
+    323.8
+   ]
+  },
+  {
+   "d": 20,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1542,
+    1040,
+    2392
+   ],
+   "dp": [
+    14.9,
+    587.4,
+    396.2,
+    911.2
+   ],
+   "dp_wh": [
+    381.3,
+    323.8
+   ]
+  },
+  {
+   "d": 22,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1542,
+    1040,
+    2392
+   ],
+   "dp": [
+    14.9,
+    587.4,
+    396.2,
+    911.2
+   ],
+   "dp_wh": [
+    381.3,
+    323.8
+   ]
+  },
+  {
+   "d": 24,
+   "label": "",
+   "cls": "ImageButton",
+   "click": true,
+   "scroll": false,
+   "px": [
+    222,
+    1710,
+    855,
+    2224
+   ],
+   "dp": [
+    84.6,
+    651.4,
+    325.7,
+    847.2
+   ],
+   "dp_wh": [
+    241.1,
+    195.8
+   ]
+  },
+  {
+   "d": 16,
+   "label": "Advertisement",
+   "cls": "TextView",
+   "click": false,
+   "scroll": false,
+   "px": [
+    71,
+    1574,
+    302,
+    1628
+   ],
+   "dp": [
+    27.0,
+    599.6,
+    115.0,
+    620.2
+   ],
+   "dp_wh": [
+    88.0,
+    20.6
+   ]
+  },
+  {
+   "d": 16,
+   "label": "Ad Choices Icon",
+   "cls": "RelativeLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    1001,
+    1542,
+    1040,
+    1581
+   ],
+   "dp": [
+    381.3,
+    587.4,
+    396.2,
+    602.3
+   ],
+   "dp_wh": [
+    14.9,
+    14.9
+   ]
+  },
+  {
+   "d": 10,
+   "label": "Ascolta ora",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "dp": [
+    0.0,
+    0.0,
+    411.4,
+    911.2
+   ],
+   "dp_wh": [
+    411.4,
+    911.2
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\nDon Toliver\n  Burn This Shit Down (from GTAVI: The Album)                              \nE\nTravis Scott",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": true,
+   "px": [
+    215,
+    2209,
+    865,
+    2350
+   ],
+   "dp": [
+    81.9,
+    841.5,
+    329.5,
+    895.2
+   ],
+   "dp_wh": [
+    247.6,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    215,
+    2209,
+    865,
+    2350
+   ],
+   "dp": [
+    81.9,
+    841.5,
+    329.5,
+    895.2
+   ],
+   "dp_wh": [
+    247.6,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    909,
+    152,
+    1041,
+    284
+   ],
+   "dp": [
+    346.3,
+    57.9,
+    396.6,
+    108.2
+   ],
+   "dp_wh": [
+    50.3,
+    50.3
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Pagina principale",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2210,
+    180,
+    2350
+   ],
+   "dp": [
+    14.9,
+    841.9,
+    68.6,
+    895.2
+   ],
+   "dp_wh": [
+    53.7,
+    53.3
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Canzoni, album o artisti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    2210,
+    1041,
+    2350
+   ],
+   "dp": [
+    342.9,
+    841.9,
+    396.6,
+    895.2
+   ],
+   "dp_wh": [
+    53.7,
+    53.3
+   ]
+  }
+ ],
+ "semantics-02-library.xml": [
+  {
+   "d": 10,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    455,
+    142,
+    625,
+    257
+   ],
+   "dp": [
+    173.3,
+    54.1,
+    238.1,
+    97.9
+   ],
+   "dp_wh": [
+    64.8,
+    43.8
+   ]
+  },
+  {
+   "d": 11,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    455,
+    142,
+    625,
+    257
+   ],
+   "dp": [
+    173.3,
+    54.1,
+    238.1,
+    97.9
+   ],
+   "dp_wh": [
+    64.8,
+    43.8
+   ]
+  },
+  {
+   "d": 9,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\n    Don Toliver\n      Burn This Shit Down (from GTAVI: The Album)                              \nE\n    Travis Scott",
+   "cls": "View",
+   "click": true,
+   "scroll": true,
+   "px": [
+    39,
+    1256,
+    626,
+    1502
+   ],
+   "dp": [
+    14.9,
+    478.5,
+    238.5,
+    572.2
+   ],
+   "dp_wh": [
+    223.6,
+    93.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "Salva momento",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    626,
+    1372,
+    752,
+    1498
+   ],
+   "dp": [
+    238.5,
+    522.7,
+    286.5,
+    570.7
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    752,
+    1368,
+    886,
+    1502
+   ],
+   "dp": [
+    286.5,
+    521.1,
+    337.5,
+    572.2
+   ],
+   "dp_wh": [
+    51.0,
+    51.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    886,
+    1377,
+    1001,
+    1493
+   ],
+   "dp": [
+    337.5,
+    524.6,
+    381.3,
+    568.8
+   ],
+   "dp_wh": [
+    43.8,
+    44.2
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    411,
+    1622,
+    542,
+    1654
+   ],
+   "dp": [
+    156.6,
+    617.9,
+    206.5,
+    630.1
+   ],
+   "dp_wh": [
+    49.9,
+    12.2
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    865,
+    1604,
+    996,
+    1635
+   ],
+   "dp": [
+    329.5,
+    611.0,
+    379.4,
+    622.9
+   ],
+   "dp_wh": [
+    49.9,
+    11.8
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    477,
+    1804,
+    603,
+    1930
+   ],
+   "dp": [
+    181.7,
+    687.2,
+    229.7,
+    735.2
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    690,
+    1804,
+    990,
+    1930
+   ],
+   "dp": [
+    262.9,
+    687.2,
+    377.1,
+    735.2
+   ],
+   "dp_wh": [
+    114.3,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    180,
+    2233,
+    285,
+    2338
+   ],
+   "dp": [
+    68.6,
+    850.7,
+    108.6,
+    890.7
+   ],
+   "dp_wh": [
+    40.0,
+    40.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    487,
+    2233,
+    593,
+    2338
+   ],
+   "dp": [
+    185.5,
+    850.7,
+    225.9,
+    890.7
+   ],
+   "dp_wh": [
+    40.4,
+    40.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    795,
+    2233,
+    900,
+    2338
+   ],
+   "dp": [
+    302.9,
+    850.7,
+    342.9,
+    890.7
+   ],
+   "dp_wh": [
+    40.0,
+    40.0
+   ]
+  }
+ ],
+ "semantics-03-settings.xml": [
+  {
+   "d": 10,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    455,
+    142,
+    625,
+    257
+   ],
+   "dp": [
+    173.3,
+    54.1,
+    238.1,
+    97.9
+   ],
+   "dp_wh": [
+    64.8,
+    43.8
+   ]
+  },
+  {
+   "d": 11,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    455,
+    142,
+    625,
+    257
+   ],
+   "dp": [
+    173.3,
+    54.1,
+    238.1,
+    97.9
+   ],
+   "dp_wh": [
+    64.8,
+    43.8
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    902,
+    281,
+    986,
+    365
+   ],
+   "dp": [
+    343.6,
+    107.0,
+    375.6,
+    139.0
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "FrameLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    73,
+    373,
+    1007,
+    1256
+   ],
+   "dp": [
+    27.8,
+    142.1,
+    383.6,
+    478.5
+   ],
+   "dp_wh": [
+    355.8,
+    336.4
+   ]
+  },
+  {
+   "d": 13,
+   "label": "",
+   "cls": "FrameLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    73,
+    373,
+    1007,
+    1109
+   ],
+   "dp": [
+    27.8,
+    142.1,
+    383.6,
+    422.5
+   ],
+   "dp_wh": [
+    355.8,
+    280.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "",
+   "cls": "WebView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    73,
+    373,
+    1007,
+    1109
+   ],
+   "dp": [
+    27.8,
+    142.1,
+    383.6,
+    422.5
+   ],
+   "dp_wh": [
+    355.8,
+    280.4
+   ]
+  },
+  {
+   "d": 13,
+   "label": "Advertisement",
+   "cls": "TextView",
+   "click": false,
+   "scroll": false,
+   "px": [
+    105,
+    405,
+    336,
+    459
+   ],
+   "dp": [
+    40.0,
+    154.3,
+    128.0,
+    174.9
+   ],
+   "dp_wh": [
+    88.0,
+    20.6
+   ]
+  },
+  {
+   "d": 14,
+   "label": "WeWard - l'app per camminare",
+   "cls": "TextView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    110,
+    1135,
+    755,
+    1184
+   ],
+   "dp": [
+    41.9,
+    432.4,
+    287.6,
+    451.0
+   ],
+   "dp_wh": [
+    245.7,
+    18.7
+   ]
+  },
+  {
+   "d": 14,
+   "label": "Google Play",
+   "cls": "TextView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    110,
+    1187,
+    755,
+    1230
+   ],
+   "dp": [
+    41.9,
+    452.2,
+    287.6,
+    468.6
+   ],
+   "dp_wh": [
+    245.7,
+    16.4
+   ]
+  },
+  {
+   "d": 13,
+   "label": "Installa",
+   "cls": "TextView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    781,
+    1135,
+    981,
+    1230
+   ],
+   "dp": [
+    297.5,
+    432.4,
+    373.7,
+    468.6
+   ],
+   "dp_wh": [
+    76.2,
+    36.2
+   ]
+  },
+  {
+   "d": 13,
+   "label": "Ad Choices Icon",
+   "cls": "RelativeLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    933,
+    373,
+    1007,
+    412
+   ],
+   "dp": [
+    355.4,
+    142.1,
+    383.6,
+    157.0
+   ],
+   "dp_wh": [
+    28.2,
+    14.9
+   ]
+  },
+  {
+   "d": 9,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\n    Don Toliver\n      Burn This Shit Down (from GTAVI: The Album)                              \nE\n    Travis Scott",
+   "cls": "View",
+   "click": true,
+   "scroll": true,
+   "px": [
+    39,
+    1256,
+    626,
+    1502
+   ],
+   "dp": [
+    14.9,
+    478.5,
+    238.5,
+    572.2
+   ],
+   "dp_wh": [
+    223.6,
+    93.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "Salva momento",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    626,
+    1372,
+    752,
+    1498
+   ],
+   "dp": [
+    238.5,
+    522.7,
+    286.5,
+    570.7
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    752,
+    1368,
+    886,
+    1502
+   ],
+   "dp": [
+    286.5,
+    521.1,
+    337.5,
+    572.2
+   ],
+   "dp_wh": [
+    51.0,
+    51.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    886,
+    1377,
+    1001,
+    1493
+   ],
+   "dp": [
+    337.5,
+    524.6,
+    381.3,
+    568.8
+   ],
+   "dp_wh": [
+    43.8,
+    44.2
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    411,
+    1622,
+    542,
+    1654
+   ],
+   "dp": [
+    156.6,
+    617.9,
+    206.5,
+    630.1
+   ],
+   "dp_wh": [
+    49.9,
+    12.2
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    865,
+    1603,
+    996,
+    1635
+   ],
+   "dp": [
+    329.5,
+    610.7,
+    379.4,
+    622.9
+   ],
+   "dp_wh": [
+    49.9,
+    12.2
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    477,
+    1804,
+    603,
+    1930
+   ],
+   "dp": [
+    181.7,
+    687.2,
+    229.7,
+    735.2
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    690,
+    1804,
+    990,
+    1930
+   ],
+   "dp": [
+    262.9,
+    687.2,
+    377.1,
+    735.2
+   ],
+   "dp_wh": [
+    114.3,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    180,
+    2233,
+    285,
+    2338
+   ],
+   "dp": [
+    68.6,
+    850.7,
+    108.6,
+    890.7
+   ],
+   "dp_wh": [
+    40.0,
+    40.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    487,
+    2233,
+    593,
+    2338
+   ],
+   "dp": [
+    185.5,
+    850.7,
+    225.9,
+    890.7
+   ],
+   "dp_wh": [
+    40.4,
+    40.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    795,
+    2233,
+    900,
+    2338
+   ],
+   "dp": [
+    302.9,
+    850.7,
+    342.9,
+    890.7
+   ],
+   "dp_wh": [
+    40.0,
+    40.0
+   ]
+  }
+ ],
+ "semantics-04-home.xml": [
+  {
+   "d": 10,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    455,
+    142,
+    625,
+    257
+   ],
+   "dp": [
+    173.3,
+    54.1,
+    238.1,
+    97.9
+   ],
+   "dp_wh": [
+    64.8,
+    43.8
+   ]
+  },
+  {
+   "d": 11,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    455,
+    142,
+    625,
+    257
+   ],
+   "dp": [
+    173.3,
+    54.1,
+    238.1,
+    97.9
+   ],
+   "dp_wh": [
+    64.8,
+    43.8
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    902,
+    281,
+    986,
+    365
+   ],
+   "dp": [
+    343.6,
+    107.0,
+    375.6,
+    139.0
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "FrameLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    73,
+    373,
+    1007,
+    1256
+   ],
+   "dp": [
+    27.8,
+    142.1,
+    383.6,
+    478.5
+   ],
+   "dp_wh": [
+    355.8,
+    336.4
+   ]
+  },
+  {
+   "d": 13,
+   "label": "",
+   "cls": "FrameLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    73,
+    373,
+    1007,
+    1109
+   ],
+   "dp": [
+    27.8,
+    142.1,
+    383.6,
+    422.5
+   ],
+   "dp_wh": [
+    355.8,
+    280.4
+   ]
+  },
+  {
+   "d": 17,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    73,
+    373,
+    1008,
+    1108
+   ],
+   "dp": [
+    27.8,
+    142.1,
+    384.0,
+    422.1
+   ],
+   "dp_wh": [
+    356.2,
+    280.0
+   ]
+  },
+  {
+   "d": 22,
+   "label": "",
+   "cls": "ImageButton",
+   "click": true,
+   "scroll": false,
+   "px": [
+    353,
+    1024,
+    419,
+    1089
+   ],
+   "dp": [
+    134.5,
+    390.1,
+    159.6,
+    414.9
+   ],
+   "dp_wh": [
+    25.1,
+    24.8
+   ]
+  },
+  {
+   "d": 22,
+   "label": "",
+   "cls": "ImageButton",
+   "click": true,
+   "scroll": false,
+   "px": [
+    437,
+    1024,
+    503,
+    1089
+   ],
+   "dp": [
+    166.5,
+    390.1,
+    191.6,
+    414.9
+   ],
+   "dp_wh": [
+    25.1,
+    24.8
+   ]
+  },
+  {
+   "d": 21,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    332,
+    373,
+    747,
+    1109
+   ],
+   "dp": [
+    126.5,
+    142.1,
+    284.6,
+    422.5
+   ],
+   "dp_wh": [
+    158.1,
+    280.4
+   ]
+  },
+  {
+   "d": 13,
+   "label": "Advertisement",
+   "cls": "TextView",
+   "click": false,
+   "scroll": false,
+   "px": [
+    105,
+    405,
+    336,
+    459
+   ],
+   "dp": [
+    40.0,
+    154.3,
+    128.0,
+    174.9
+   ],
+   "dp_wh": [
+    88.0,
+    20.6
+   ]
+  },
+  {
+   "d": 14,
+   "label": "WeWard - l'app per camminare",
+   "cls": "TextView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    110,
+    1135,
+    755,
+    1184
+   ],
+   "dp": [
+    41.9,
+    432.4,
+    287.6,
+    451.0
+   ],
+   "dp_wh": [
+    245.7,
+    18.7
+   ]
+  },
+  {
+   "d": 14,
+   "label": "Google Play",
+   "cls": "TextView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    110,
+    1187,
+    755,
+    1230
+   ],
+   "dp": [
+    41.9,
+    452.2,
+    287.6,
+    468.6
+   ],
+   "dp_wh": [
+    245.7,
+    16.4
+   ]
+  },
+  {
+   "d": 13,
+   "label": "Installa",
+   "cls": "TextView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    781,
+    1135,
+    981,
+    1230
+   ],
+   "dp": [
+    297.5,
+    432.4,
+    373.7,
+    468.6
+   ],
+   "dp_wh": [
+    76.2,
+    36.2
+   ]
+  },
+  {
+   "d": 13,
+   "label": "Ad Choices Icon",
+   "cls": "RelativeLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    933,
+    373,
+    1007,
+    412
+   ],
+   "dp": [
+    355.4,
+    142.1,
+    383.6,
+    157.0
+   ],
+   "dp_wh": [
+    28.2,
+    14.9
+   ]
+  },
+  {
+   "d": 9,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\n    Don Toliver\n      Burn This Shit Down (from GTAVI: The Album)                              \nE\n    Travis Scott",
+   "cls": "View",
+   "click": true,
+   "scroll": true,
+   "px": [
+    39,
+    1256,
+    626,
+    1502
+   ],
+   "dp": [
+    14.9,
+    478.5,
+    238.5,
+    572.2
+   ],
+   "dp_wh": [
+    223.6,
+    93.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "Salva momento",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    626,
+    1372,
+    752,
+    1498
+   ],
+   "dp": [
+    238.5,
+    522.7,
+    286.5,
+    570.7
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    752,
+    1368,
+    886,
+    1502
+   ],
+   "dp": [
+    286.5,
+    521.1,
+    337.5,
+    572.2
+   ],
+   "dp_wh": [
+    51.0,
+    51.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    886,
+    1377,
+    1001,
+    1493
+   ],
+   "dp": [
+    337.5,
+    524.6,
+    381.3,
+    568.8
+   ],
+   "dp_wh": [
+    43.8,
+    44.2
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    411,
+    1622,
+    542,
+    1654
+   ],
+   "dp": [
+    156.6,
+    617.9,
+    206.5,
+    630.1
+   ],
+   "dp_wh": [
+    49.9,
+    12.2
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    865,
+    1603,
+    996,
+    1635
+   ],
+   "dp": [
+    329.5,
+    610.7,
+    379.4,
+    622.9
+   ],
+   "dp_wh": [
+    49.9,
+    12.2
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    477,
+    1804,
+    603,
+    1930
+   ],
+   "dp": [
+    181.7,
+    687.2,
+    229.7,
+    735.2
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    690,
+    1804,
+    990,
+    1930
+   ],
+   "dp": [
+    262.9,
+    687.2,
+    377.1,
+    735.2
+   ],
+   "dp_wh": [
+    114.3,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    180,
+    2233,
+    285,
+    2338
+   ],
+   "dp": [
+    68.6,
+    850.7,
+    108.6,
+    890.7
+   ],
+   "dp_wh": [
+    40.0,
+    40.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    487,
+    2233,
+    593,
+    2338
+   ],
+   "dp": [
+    185.5,
+    850.7,
+    225.9,
+    890.7
+   ],
+   "dp_wh": [
+    40.4,
+    40.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    795,
+    2233,
+    900,
+    2338
+   ],
+   "dp": [
+    302.9,
+    850.7,
+    342.9,
+    890.7
+   ],
+   "dp_wh": [
+    40.0,
+    40.0
+   ]
+  }
+ ],
+ "semantics-10-library.xml": [
+  {
+   "d": 13,
+   "label": "Angelo Mario's Biblioteca",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    39,
+    315,
+    1041,
+    420
+   ],
+   "dp": [
+    14.9,
+    120.0,
+    396.6,
+    160.0
+   ],
+   "dp_wh": [
+    381.7,
+    40.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "In riproduzione",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    473,
+    1080,
+    599
+   ],
+   "dp": [
+    0.0,
+    180.2,
+    411.4,
+    228.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Ultima sessione",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    599,
+    1080,
+    725
+   ],
+   "dp": [
+    0.0,
+    228.2,
+    411.4,
+    276.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Preferiti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    725,
+    1080,
+    851
+   ],
+   "dp": [
+    0.0,
+    276.2,
+    411.4,
+    324.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Album",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    851,
+    1080,
+    977
+   ],
+   "dp": [
+    0.0,
+    324.2,
+    411.4,
+    372.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Playlist",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    977,
+    1080,
+    1103
+   ],
+   "dp": [
+    0.0,
+    372.2,
+    411.4,
+    420.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Momenti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1103,
+    1080,
+    1229
+   ],
+   "dp": [
+    0.0,
+    420.2,
+    411.4,
+    468.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Artisti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1229,
+    1080,
+    1355
+   ],
+   "dp": [
+    0.0,
+    468.2,
+    411.4,
+    516.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Canzoni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1355,
+    1080,
+    1481
+   ],
+   "dp": [
+    0.0,
+    516.2,
+    411.4,
+    564.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "LocaleCanzoni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1481,
+    1080,
+    1607
+   ],
+   "dp": [
+    0.0,
+    564.2,
+    411.4,
+    612.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    778,
+    160,
+    909,
+    276
+   ],
+   "dp": [
+    296.4,
+    61.0,
+    346.3,
+    105.1
+   ],
+   "dp_wh": [
+    49.9,
+    44.2
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    909,
+    160,
+    1041,
+    276
+   ],
+   "dp": [
+    346.3,
+    61.0,
+    396.6,
+    105.1
+   ],
+   "dp_wh": [
+    50.3,
+    44.2
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\nDon Toliver\n  Burn This Shit Down (from GTAVI: The Album)                              \nE\nTravis Scott",
+   "cls": "ImageView",
+   "click": false,
+   "scroll": true,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    749,
+    2033,
+    875,
+    2159
+   ],
+   "dp": [
+    285.3,
+    774.5,
+    333.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    875,
+    2033,
+    1001,
+    2159
+   ],
+   "dp": [
+    333.3,
+    774.5,
+    381.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Pagina principale",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    50,
+    2182,
+    314,
+    2350
+   ],
+   "dp": [
+    19.0,
+    831.2,
+    119.6,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Biblioteca",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    314,
+    2182,
+    577,
+    2350
+   ],
+   "dp": [
+    119.6,
+    831.2,
+    219.8,
+    895.2
+   ],
+   "dp_wh": [
+    100.2,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Impostazioni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    577,
+    2182,
+    841,
+    2350
+   ],
+   "dp": [
+    219.8,
+    831.2,
+    320.4,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Canzoni, album o artisti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    873,
+    2182,
+    1041,
+    2350
+   ],
+   "dp": [
+    332.6,
+    831.2,
+    396.6,
+    895.2
+   ],
+   "dp_wh": [
+    64.0,
+    64.0
+   ]
+  }
+ ],
+ "semantics-11-settings.xml": [
+  {
+   "d": 13,
+   "label": "Impostazioni",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    39,
+    315,
+    1041,
+    420
+   ],
+   "dp": [
+    14.9,
+    120.0,
+    396.6,
+    160.0
+   ],
+   "dp_wh": [
+    381.7,
+    40.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Generale",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    445,
+    669,
+    635,
+    725
+   ],
+   "dp": [
+    169.5,
+    254.9,
+    241.9,
+    276.2
+   ],
+   "dp_wh": [
+    72.4,
+    21.3
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Gestisci la configurazione generale e le preferenze per iMusic, come temi, modalità colore, impostazioni di riproduzione musicale, ecc.",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    79,
+    764,
+    1001,
+    890
+   ],
+   "dp": [
+    30.1,
+    291.0,
+    381.3,
+    339.0
+   ],
+   "dp_wh": [
+    351.2,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Tema\nColori, modalità scura, sfumature, AMOLED e temi salvati",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    982,
+    1041,
+    1218
+   ],
+   "dp": [
+    14.9,
+    374.1,
+    396.6,
+    464.0
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Interfaccia utente\nSezioni della home, schede di navigazione, mini lettore, gesti e dati delle immagini",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1218,
+    1041,
+    1454
+   ],
+   "dp": [
+    14.9,
+    464.0,
+    396.6,
+    553.9
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Musica e riproduzione\nQualità dello streaming, lingua, classifiche, riproduzione automatica e cache",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1520,
+    1041,
+    1756
+   ],
+   "dp": [
+    14.9,
+    579.0,
+    396.6,
+    669.0
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Altri\nLingua, cartelle locali, testi, equalizzatore, proxy, aggiornamenti e cache",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1822,
+    1041,
+    2058
+   ],
+   "dp": [
+    14.9,
+    694.1,
+    396.6,
+    784.0
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Backup e ripristino\nCrea un backup, ripristina i tuoi dati e pianifica backup automatici",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2058,
+    1041,
+    2294
+   ],
+   "dp": [
+    14.9,
+    784.0,
+    396.6,
+    873.9
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Informazioni\nVersione, contatti, donazioni e tutto il resto sull'app",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2294,
+    1041,
+    2392
+   ],
+   "dp": [
+    14.9,
+    873.9,
+    396.6,
+    911.2
+   ],
+   "dp_wh": [
+    381.7,
+    37.3
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\nDon Toliver\n  Burn This Shit Down (from GTAVI: The Album)                              \nE\nTravis Scott",
+   "cls": "ImageView",
+   "click": false,
+   "scroll": true,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    749,
+    2033,
+    875,
+    2159
+   ],
+   "dp": [
+    285.3,
+    774.5,
+    333.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    875,
+    2033,
+    1001,
+    2159
+   ],
+   "dp": [
+    333.3,
+    774.5,
+    381.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Pagina principale",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    50,
+    2182,
+    314,
+    2350
+   ],
+   "dp": [
+    19.0,
+    831.2,
+    119.6,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Biblioteca",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    314,
+    2182,
+    577,
+    2350
+   ],
+   "dp": [
+    119.6,
+    831.2,
+    219.8,
+    895.2
+   ],
+   "dp_wh": [
+    100.2,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Impostazioni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    577,
+    2182,
+    841,
+    2350
+   ],
+   "dp": [
+    219.8,
+    831.2,
+    320.4,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Canzoni, album o artisti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    873,
+    2182,
+    1041,
+    2350
+   ],
+   "dp": [
+    332.6,
+    831.2,
+    396.6,
+    895.2
+   ],
+   "dp_wh": [
+    64.0,
+    64.0
+   ]
+  }
+ ],
+ "semantics-12-search.xml": [
+  {
+   "d": 13,
+   "label": "Ricerca",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    39,
+    315,
+    1041,
+    420
+   ],
+   "dp": [
+    14.9,
+    120.0,
+    396.6,
+    160.0
+   ],
+   "dp_wh": [
+    381.7,
+    40.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Nuovi album e singoli",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    420,
+    1080,
+    1488
+   ],
+   "dp": [
+    0.0,
+    160.0,
+    411.4,
+    566.9
+   ],
+   "dp_wh": [
+    411.4,
+    406.9
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Dove finiscono le parole\nSingolo",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    588,
+    399,
+    1038
+   ],
+   "dp": [
+    14.9,
+    224.0,
+    152.0,
+    395.4
+   ],
+   "dp_wh": [
+    137.1,
+    171.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "E stamme 'nzieme\nSingolo",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    399,
+    588,
+    759,
+    1038
+   ],
+   "dp": [
+    152.0,
+    224.0,
+    289.1,
+    395.4
+   ],
+   "dp_wh": [
+    137.1,
+    171.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "O.M: Operation Mole (Original Motion Picture Soundtrack)\nAlbum",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    759,
+    588,
+    1080,
+    1038
+   ],
+   "dp": [
+    289.1,
+    224.0,
+    411.4,
+    395.4
+   ],
+   "dp_wh": [
+    122.3,
+    171.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Make Room to Share\nSingolo",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1038,
+    399,
+    1488
+   ],
+   "dp": [
+    14.9,
+    395.4,
+    152.0,
+    566.9
+   ],
+   "dp_wh": [
+    137.1,
+    171.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Vivian\nSingolo",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    399,
+    1038,
+    759,
+    1488
+   ],
+   "dp": [
+    152.0,
+    395.4,
+    289.1,
+    566.9
+   ],
+   "dp_wh": [
+    137.1,
+    171.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Grand Theft Auto VI: The Album (Deluxe Edition)\nE\nAlbum",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    759,
+    1038,
+    1080,
+    1488
+   ],
+   "dp": [
+    289.1,
+    395.4,
+    411.4,
+    566.9
+   ],
+   "dp_wh": [
+    122.3,
+    171.4
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Mood e generi",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1488,
+    1080,
+    2256
+   ],
+   "dp": [
+    0.0,
+    566.9,
+    411.4,
+    859.4
+   ],
+   "dp_wh": [
+    411.4,
+    292.6
+   ]
+  },
+  {
+   "d": 15,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1656,
+    900,
+    1806
+   ],
+   "dp": [
+    0.0,
+    630.9,
+    342.9,
+    688.0
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    1688,
+    861,
+    1772
+   ],
+   "dp": [
+    296.0,
+    643.0,
+    328.0,
+    675.0
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    1656,
+    1080,
+    1806
+   ],
+   "dp": [
+    342.9,
+    630.9,
+    411.4,
+    688.0
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 15,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1806,
+    900,
+    1956
+   ],
+   "dp": [
+    0.0,
+    688.0,
+    342.9,
+    745.1
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    1838,
+    861,
+    1922
+   ],
+   "dp": [
+    296.0,
+    700.2,
+    328.0,
+    732.2
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    1806,
+    1080,
+    1956
+   ],
+   "dp": [
+    342.9,
+    688.0,
+    411.4,
+    745.1
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 15,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1956,
+    900,
+    2106
+   ],
+   "dp": [
+    0.0,
+    745.1,
+    342.9,
+    802.3
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    1988,
+    861,
+    2072
+   ],
+   "dp": [
+    296.0,
+    757.3,
+    328.0,
+    789.3
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    1956,
+    1080,
+    2106
+   ],
+   "dp": [
+    342.9,
+    745.1,
+    411.4,
+    802.3
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 15,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    2106,
+    900,
+    2256
+   ],
+   "dp": [
+    0.0,
+    802.3,
+    342.9,
+    859.4
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    2139,
+    861,
+    2223
+   ],
+   "dp": [
+    296.0,
+    814.9,
+    328.0,
+    846.9
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    2106,
+    1080,
+    2256
+   ],
+   "dp": [
+    342.9,
+    802.3,
+    411.4,
+    859.4
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Tendenze",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    2256,
+    1080,
+    2392
+   ],
+   "dp": [
+    0.0,
+    859.4,
+    411.4,
+    911.2
+   ],
+   "dp_wh": [
+    411.4,
+    51.8
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\nDon Toliver\n  Burn This Shit Down (from GTAVI: The Album)                              \nE\nTravis Scott",
+   "cls": "ImageView",
+   "click": false,
+   "scroll": true,
+   "px": [
+    39,
+    2044,
+    1041,
+    2185
+   ],
+   "dp": [
+    14.9,
+    778.7,
+    396.6,
+    832.4
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2044,
+    1041,
+    2185
+   ],
+   "dp": [
+    14.9,
+    778.7,
+    396.6,
+    832.4
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    749,
+    2051,
+    875,
+    2177
+   ],
+   "dp": [
+    285.3,
+    781.3,
+    333.3,
+    829.3
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    875,
+    2051,
+    1001,
+    2177
+   ],
+   "dp": [
+    333.3,
+    781.3,
+    381.3,
+    829.3
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Impostazioni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2210,
+    180,
+    2350
+   ],
+   "dp": [
+    14.9,
+    841.9,
+    68.6,
+    895.2
+   ],
+   "dp_wh": [
+    53.7,
+    53.3
+   ]
+  },
+  {
+   "d": 8,
+   "label": "",
+   "cls": "EditText",
+   "click": true,
+   "scroll": false,
+   "px": [
+    311,
+    2254,
+    978,
+    2306
+   ],
+   "dp": [
+    118.5,
+    858.7,
+    372.6,
+    878.5
+   ],
+   "dp_wh": [
+    254.1,
+    19.8
+   ]
+  }
+ ],
+ "semantics-13-home.xml": [
+  {
+   "d": 13,
+   "label": "Impostazioni",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    39,
+    315,
+    1041,
+    420
+   ],
+   "dp": [
+    14.9,
+    120.0,
+    396.6,
+    160.0
+   ],
+   "dp_wh": [
+    381.7,
+    40.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Generale",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    445,
+    669,
+    635,
+    725
+   ],
+   "dp": [
+    169.5,
+    254.9,
+    241.9,
+    276.2
+   ],
+   "dp_wh": [
+    72.4,
+    21.3
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Gestisci la configurazione generale e le preferenze per iMusic, come temi, modalità colore, impostazioni di riproduzione musicale, ecc.",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    79,
+    764,
+    1001,
+    890
+   ],
+   "dp": [
+    30.1,
+    291.0,
+    381.3,
+    339.0
+   ],
+   "dp_wh": [
+    351.2,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Tema\nColori, modalità scura, sfumature, AMOLED e temi salvati",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    982,
+    1041,
+    1218
+   ],
+   "dp": [
+    14.9,
+    374.1,
+    396.6,
+    464.0
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Interfaccia utente\nSezioni della home, schede di navigazione, mini lettore, gesti e dati delle immagini",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1218,
+    1041,
+    1454
+   ],
+   "dp": [
+    14.9,
+    464.0,
+    396.6,
+    553.9
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Musica e riproduzione\nQualità dello streaming, lingua, classifiche, riproduzione automatica e cache",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1520,
+    1041,
+    1756
+   ],
+   "dp": [
+    14.9,
+    579.0,
+    396.6,
+    669.0
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Altri\nLingua, cartelle locali, testi, equalizzatore, proxy, aggiornamenti e cache",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1822,
+    1041,
+    2058
+   ],
+   "dp": [
+    14.9,
+    694.1,
+    396.6,
+    784.0
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Backup e ripristino\nCrea un backup, ripristina i tuoi dati e pianifica backup automatici",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2058,
+    1041,
+    2294
+   ],
+   "dp": [
+    14.9,
+    784.0,
+    396.6,
+    873.9
+   ],
+   "dp_wh": [
+    381.7,
+    89.9
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Informazioni\nVersione, contatti, donazioni e tutto il resto sull'app",
+   "cls": "View",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2294,
+    1041,
+    2392
+   ],
+   "dp": [
+    14.9,
+    873.9,
+    396.6,
+    911.2
+   ],
+   "dp_wh": [
+    381.7,
+    37.3
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\nDon Toliver\n  Burn This Shit Down (from GTAVI: The Album)                              \nE\nTravis Scott",
+   "cls": "ImageView",
+   "click": false,
+   "scroll": true,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    749,
+    2033,
+    875,
+    2159
+   ],
+   "dp": [
+    285.3,
+    774.5,
+    333.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    875,
+    2033,
+    1001,
+    2159
+   ],
+   "dp": [
+    333.3,
+    774.5,
+    381.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Pagina principale",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    50,
+    2182,
+    314,
+    2350
+   ],
+   "dp": [
+    19.0,
+    831.2,
+    119.6,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Biblioteca",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    314,
+    2182,
+    577,
+    2350
+   ],
+   "dp": [
+    119.6,
+    831.2,
+    219.8,
+    895.2
+   ],
+   "dp_wh": [
+    100.2,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Impostazioni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    577,
+    2182,
+    841,
+    2350
+   ],
+   "dp": [
+    219.8,
+    831.2,
+    320.4,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Canzoni, album o artisti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    873,
+    2182,
+    1041,
+    2350
+   ],
+   "dp": [
+    332.6,
+    831.2,
+    396.6,
+    895.2
+   ],
+   "dp_wh": [
+    64.0,
+    64.0
+   ]
+  }
+ ],
+ "semantics-14-player.xml": [
+  {
+   "d": 13,
+   "label": "Angelo Mario's Biblioteca",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    39,
+    315,
+    1041,
+    420
+   ],
+   "dp": [
+    14.9,
+    120.0,
+    396.6,
+    160.0
+   ],
+   "dp_wh": [
+    381.7,
+    40.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "In riproduzione",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    473,
+    1080,
+    599
+   ],
+   "dp": [
+    0.0,
+    180.2,
+    411.4,
+    228.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Ultima sessione",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    599,
+    1080,
+    725
+   ],
+   "dp": [
+    0.0,
+    228.2,
+    411.4,
+    276.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Preferiti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    725,
+    1080,
+    851
+   ],
+   "dp": [
+    0.0,
+    276.2,
+    411.4,
+    324.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Album",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    851,
+    1080,
+    977
+   ],
+   "dp": [
+    0.0,
+    324.2,
+    411.4,
+    372.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Playlist",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    977,
+    1080,
+    1103
+   ],
+   "dp": [
+    0.0,
+    372.2,
+    411.4,
+    420.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Momenti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1103,
+    1080,
+    1229
+   ],
+   "dp": [
+    0.0,
+    420.2,
+    411.4,
+    468.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Artisti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1229,
+    1080,
+    1355
+   ],
+   "dp": [
+    0.0,
+    468.2,
+    411.4,
+    516.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Canzoni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1355,
+    1080,
+    1481
+   ],
+   "dp": [
+    0.0,
+    516.2,
+    411.4,
+    564.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "LocaleCanzoni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1481,
+    1080,
+    1607
+   ],
+   "dp": [
+    0.0,
+    564.2,
+    411.4,
+    612.2
+   ],
+   "dp_wh": [
+    411.4,
+    48.0
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    778,
+    160,
+    909,
+    276
+   ],
+   "dp": [
+    296.4,
+    61.0,
+    346.3,
+    105.1
+   ],
+   "dp_wh": [
+    49.9,
+    44.2
+   ]
+  },
+  {
+   "d": 10,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    909,
+    160,
+    1041,
+    276
+   ],
+   "dp": [
+    346.3,
+    61.0,
+    396.6,
+    105.1
+   ],
+   "dp_wh": [
+    50.3,
+    44.2
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\nDon Toliver\n  Burn This Shit Down (from GTAVI: The Album)                              \nE\nTravis Scott",
+   "cls": "ImageView",
+   "click": false,
+   "scroll": true,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    749,
+    2033,
+    875,
+    2159
+   ],
+   "dp": [
+    285.3,
+    774.5,
+    333.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    875,
+    2033,
+    1001,
+    2159
+   ],
+   "dp": [
+    333.3,
+    774.5,
+    381.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Pagina principale",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    50,
+    2182,
+    314,
+    2350
+   ],
+   "dp": [
+    19.0,
+    831.2,
+    119.6,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Biblioteca",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    314,
+    2182,
+    577,
+    2350
+   ],
+   "dp": [
+    119.6,
+    831.2,
+    219.8,
+    895.2
+   ],
+   "dp_wh": [
+    100.2,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Impostazioni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    577,
+    2182,
+    841,
+    2350
+   ],
+   "dp": [
+    219.8,
+    831.2,
+    320.4,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Canzoni, album o artisti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    873,
+    2182,
+    1041,
+    2350
+   ],
+   "dp": [
+    332.6,
+    831.2,
+    396.6,
+    895.2
+   ],
+   "dp_wh": [
+    64.0,
+    64.0
+   ]
+  }
+ ],
+ "semantics-home.xml": [
+  {
+   "d": 13,
+   "label": "Ascolta ora",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    39,
+    168,
+    1041,
+    273
+   ],
+   "dp": [
+    14.9,
+    64.0,
+    396.6,
+    104.0
+   ],
+   "dp_wh": [
+    381.7,
+    40.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Christmas hits\n‘TIS THE SEASON\nChristmas hits",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    273,
+    1080,
+    386
+   ],
+   "dp": [
+    0.0,
+    104.0,
+    411.4,
+    147.0
+   ],
+   "dp_wh": [
+    411.4,
+    43.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Ultimate Christmas Hits\nDean Martin",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    273,
+    399,
+    386
+   ],
+   "dp": [
+    14.9,
+    104.0,
+    152.0,
+    147.0
+   ],
+   "dp_wh": [
+    137.1,
+    43.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Christmas Coffeehouse\nFrank Sinatra",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    399,
+    273,
+    759,
+    386
+   ],
+   "dp": [
+    152.0,
+    104.0,
+    289.1,
+    147.0
+   ],
+   "dp_wh": [
+    137.1,
+    43.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Cozy Christmas\nPentatonix",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    759,
+    273,
+    1080,
+    386
+   ],
+   "dp": [
+    289.1,
+    104.0,
+    411.4,
+    147.0
+   ],
+   "dp_wh": [
+    122.3,
+    43.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Speed dial\nSpeed dial",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    386,
+    1080,
+    811
+   ],
+   "dp": [
+    0.0,
+    147.0,
+    411.4,
+    309.0
+   ],
+   "dp_wh": [
+    411.4,
+    161.9
+   ]
+  },
+  {
+   "d": 15,
+   "label": "RCKSTRL!VING\nHXG, tana e Quavo",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    496,
+    399,
+    811
+   ],
+   "dp": [
+    14.9,
+    189.0,
+    152.0,
+    309.0
+   ],
+   "dp_wh": [
+    137.1,
+    120.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Quick picks\nQuick picks",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    0,
+    811,
+    1080,
+    2392
+   ],
+   "dp": [
+    0.0,
+    309.0,
+    411.4,
+    911.2
+   ],
+   "dp_wh": [
+    411.4,
+    602.3
+   ]
+  },
+  {
+   "d": 15,
+   "label": "I Just Came To Pop It\nE\nOffset",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    921,
+    900,
+    1071
+   ],
+   "dp": [
+    0.0,
+    350.9,
+    342.9,
+    408.0
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    953,
+    861,
+    1037
+   ],
+   "dp": [
+    296.0,
+    363.0,
+    328.0,
+    395.0
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "AHH YEA\nE\nPlayboi Carti",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    921,
+    1080,
+    1071
+   ],
+   "dp": [
+    342.9,
+    350.9,
+    411.4,
+    408.0
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)\nE\nDon Toliver",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1071,
+    900,
+    1221
+   ],
+   "dp": [
+    0.0,
+    408.0,
+    342.9,
+    465.1
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    1103,
+    861,
+    1187
+   ],
+   "dp": [
+    296.0,
+    420.2,
+    328.0,
+    452.2
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "NOW OR NEVER\nE\nTKANDZ",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    1071,
+    1080,
+    1221
+   ],
+   "dp": [
+    342.9,
+    408.0,
+    411.4,
+    465.1
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Super Turnt Up\nE\nMolly Santana",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1221,
+    900,
+    1371
+   ],
+   "dp": [
+    0.0,
+    465.1,
+    342.9,
+    522.3
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    1253,
+    861,
+    1337
+   ],
+   "dp": [
+    296.0,
+    477.3,
+    328.0,
+    509.3
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "RCKSTRL!VING\nE\nHXG",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    1221,
+    1080,
+    1371
+   ],
+   "dp": [
+    342.9,
+    465.1,
+    411.4,
+    522.3
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 15,
+   "label": "CATHEDRAL CUT\nE\ndiamond*",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1371,
+    900,
+    1521
+   ],
+   "dp": [
+    0.0,
+    522.3,
+    342.9,
+    579.4
+   ],
+   "dp_wh": [
+    342.9,
+    57.1
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    777,
+    1404,
+    861,
+    1488
+   ],
+   "dp": [
+    296.0,
+    534.9,
+    328.0,
+    566.9
+   ],
+   "dp_wh": [
+    32.0,
+    32.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Baguettes On My Wrist\nE\nBSZ2",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    1371,
+    1080,
+    1521
+   ],
+   "dp": [
+    342.9,
+    522.3,
+    411.4,
+    579.4
+   ],
+   "dp_wh": [
+    68.6,
+    57.1
+   ]
+  },
+  {
+   "d": 13,
+   "label": "",
+   "cls": "FrameLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1542,
+    1040,
+    2392
+   ],
+   "dp": [
+    14.9,
+    587.4,
+    396.2,
+    911.2
+   ],
+   "dp_wh": [
+    381.3,
+    323.8
+   ]
+  },
+  {
+   "d": 16,
+   "label": "",
+   "cls": "FrameLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1542,
+    1040,
+    2392
+   ],
+   "dp": [
+    14.9,
+    587.4,
+    396.2,
+    911.2
+   ],
+   "dp_wh": [
+    381.3,
+    323.8
+   ]
+  },
+  {
+   "d": 18,
+   "label": "",
+   "cls": "WebView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1542,
+    1040,
+    2392
+   ],
+   "dp": [
+    14.9,
+    587.4,
+    396.2,
+    911.2
+   ],
+   "dp_wh": [
+    381.3,
+    323.8
+   ]
+  },
+  {
+   "d": 16,
+   "label": "Advertisement",
+   "cls": "TextView",
+   "click": false,
+   "scroll": false,
+   "px": [
+    71,
+    1574,
+    302,
+    1628
+   ],
+   "dp": [
+    27.0,
+    599.6,
+    115.0,
+    620.2
+   ],
+   "dp_wh": [
+    88.0,
+    20.6
+   ]
+  },
+  {
+   "d": 16,
+   "label": "Ad Choices Icon",
+   "cls": "RelativeLayout",
+   "click": true,
+   "scroll": false,
+   "px": [
+    1001,
+    1542,
+    1040,
+    1581
+   ],
+   "dp": [
+    381.3,
+    587.4,
+    396.2,
+    602.3
+   ],
+   "dp_wh": [
+    14.9,
+    14.9
+   ]
+  },
+  {
+   "d": 10,
+   "label": "Ascolta ora",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "dp": [
+    0.0,
+    0.0,
+    411.4,
+    911.2
+   ],
+   "dp_wh": [
+    411.4,
+    911.2
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\nDon Toliver\n  Burn This Shit Down (from GTAVI: The Album)                              \nE\nTravis Scott",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": true,
+   "px": [
+    215,
+    2209,
+    865,
+    2350
+   ],
+   "dp": [
+    81.9,
+    841.5,
+    329.5,
+    895.2
+   ],
+   "dp_wh": [
+    247.6,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    215,
+    2209,
+    865,
+    2350
+   ],
+   "dp": [
+    81.9,
+    841.5,
+    329.5,
+    895.2
+   ],
+   "dp_wh": [
+    247.6,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    909,
+    152,
+    1041,
+    284
+   ],
+   "dp": [
+    346.3,
+    57.9,
+    396.6,
+    108.2
+   ],
+   "dp_wh": [
+    50.3,
+    50.3
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Pagina principale",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2210,
+    180,
+    2350
+   ],
+   "dp": [
+    14.9,
+    841.9,
+    68.6,
+    895.2
+   ],
+   "dp_wh": [
+    53.7,
+    53.3
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Canzoni, album o artisti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    900,
+    2210,
+    1041,
+    2350
+   ],
+   "dp": [
+    342.9,
+    841.9,
+    396.6,
+    895.2
+   ],
+   "dp_wh": [
+    53.7,
+    53.3
+   ]
+  }
+ ],
+ "semantics-state.xml": [
+  {
+   "d": 13,
+   "label": "Ascolta ora",
+   "cls": "View",
+   "click": false,
+   "scroll": false,
+   "px": [
+    39,
+    315,
+    1041,
+    420
+   ],
+   "dp": [
+    14.9,
+    120.0,
+    396.6,
+    160.0
+   ],
+   "dp_wh": [
+    381.7,
+    40.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Ultima sessione\nUltima sessione",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    420,
+    1080,
+    845
+   ],
+   "dp": [
+    0.0,
+    160.0,
+    411.4,
+    321.9
+   ],
+   "dp_wh": [
+    411.4,
+    161.9
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)\nE\nDon Toliver e Grand Theft Auto VI • Let's Rock [from GTAVI: The Album] • 2026",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    530,
+    399,
+    845
+   ],
+   "dp": [
+    14.9,
+    201.9,
+    152.0,
+    321.9
+   ],
+   "dp_wh": [
+    137.1,
+    120.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "20 Min\nE\nLil Uzi Vert • Luv Is Rage 2 (Deluxe) • 2017",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    399,
+    530,
+    759,
+    845
+   ],
+   "dp": [
+    152.0,
+    201.9,
+    289.1,
+    321.9
+   ],
+   "dp_wh": [
+    137.1,
+    120.0
+   ]
+  },
+  {
+   "d": 15,
+   "label": "TORE UP\nE\nDon Toliver • HARDSTONE PSYCHO • 2024",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    759,
+    530,
+    1080,
+    845
+   ],
+   "dp": [
+    289.1,
+    201.9,
+    411.4,
+    321.9
+   ],
+   "dp_wh": [
+    122.3,
+    120.0
+   ]
+  },
+  {
+   "d": 12,
+   "label": "New releases\nNew releases",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    845,
+    1080,
+    1406
+   ],
+   "dp": [
+    0.0,
+    321.9,
+    411.4,
+    535.6
+   ],
+   "dp_wh": [
+    411.4,
+    213.7
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Grand Theft Auto VI: The Album (Deluxe Edition)\nE\nAlbum",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    956,
+    399,
+    1406
+   ],
+   "dp": [
+    14.9,
+    364.2,
+    152.0,
+    535.6
+   ],
+   "dp_wh": [
+    137.1,
+    171.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Go Easy (from GTAVI: The Album)\nSingle",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    399,
+    956,
+    759,
+    1406
+   ],
+   "dp": [
+    152.0,
+    364.2,
+    289.1,
+    535.6
+   ],
+   "dp_wh": [
+    137.1,
+    171.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "VASCO LIVE 20|26 - THE ESSENTIALS\nAlbum",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    759,
+    956,
+    1080,
+    1406
+   ],
+   "dp": [
+    289.1,
+    364.2,
+    411.4,
+    535.6
+   ],
+   "dp_wh": [
+    122.3,
+    171.4
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Christmas hits\n‘TIS THE SEASON\nChristmas hits",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    1406,
+    1080,
+    2000
+   ],
+   "dp": [
+    0.0,
+    535.6,
+    411.4,
+    761.9
+   ],
+   "dp_wh": [
+    411.4,
+    226.3
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Ultimate Christmas Hits\nDean Martin",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    1550,
+    399,
+    2000
+   ],
+   "dp": [
+    14.9,
+    590.5,
+    152.0,
+    761.9
+   ],
+   "dp_wh": [
+    137.1,
+    171.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Christmas Coffeehouse\nFrank Sinatra",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    399,
+    1550,
+    759,
+    2000
+   ],
+   "dp": [
+    152.0,
+    590.5,
+    289.1,
+    761.9
+   ],
+   "dp_wh": [
+    137.1,
+    171.4
+   ]
+  },
+  {
+   "d": 15,
+   "label": "Cozy Christmas\nPentatonix",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    759,
+    1550,
+    1080,
+    2000
+   ],
+   "dp": [
+    289.1,
+    590.5,
+    411.4,
+    761.9
+   ],
+   "dp_wh": [
+    122.3,
+    171.4
+   ]
+  },
+  {
+   "d": 12,
+   "label": "Speed dial\nSpeed dial",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    0,
+    2000,
+    1080,
+    2392
+   ],
+   "dp": [
+    0.0,
+    761.9,
+    411.4,
+    911.2
+   ],
+   "dp_wh": [
+    411.4,
+    149.3
+   ]
+  },
+  {
+   "d": 15,
+   "label": "RCKSTRL!VING\nHXG, tana e Quavo",
+   "cls": "ImageView",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2110,
+    399,
+    2392
+   ],
+   "dp": [
+    14.9,
+    803.8,
+    152.0,
+    911.2
+   ],
+   "dp_wh": [
+    137.1,
+    107.4
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    909,
+    152,
+    1041,
+    284
+   ],
+   "dp": [
+    346.3,
+    57.9,
+    396.6,
+    108.2
+   ],
+   "dp_wh": [
+    50.3,
+    50.3
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Let's Rock [from GTAVI: The Album] (con Kodak Black)                              \nE\nDon Toliver\n  Burn This Shit Down (from GTAVI: The Album)                              \nE\nTravis Scott",
+   "cls": "ImageView",
+   "click": false,
+   "scroll": true,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    39,
+    2026,
+    1041,
+    2167
+   ],
+   "dp": [
+    14.9,
+    771.8,
+    396.6,
+    825.5
+   ],
+   "dp_wh": [
+    381.7,
+    53.7
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    749,
+    2033,
+    875,
+    2159
+   ],
+   "dp": [
+    285.3,
+    774.5,
+    333.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 9,
+   "label": "",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    875,
+    2033,
+    1001,
+    2159
+   ],
+   "dp": [
+    333.3,
+    774.5,
+    381.3,
+    822.5
+   ],
+   "dp_wh": [
+    48.0,
+    48.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Pagina principale",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    50,
+    2182,
+    314,
+    2350
+   ],
+   "dp": [
+    19.0,
+    831.2,
+    119.6,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Biblioteca",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    314,
+    2182,
+    577,
+    2350
+   ],
+   "dp": [
+    119.6,
+    831.2,
+    219.8,
+    895.2
+   ],
+   "dp_wh": [
+    100.2,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Impostazioni",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    577,
+    2182,
+    841,
+    2350
+   ],
+   "dp": [
+    219.8,
+    831.2,
+    320.4,
+    895.2
+   ],
+   "dp_wh": [
+    100.6,
+    64.0
+   ]
+  },
+  {
+   "d": 8,
+   "label": "Canzoni, album o artisti",
+   "cls": "Button",
+   "click": true,
+   "scroll": false,
+   "px": [
+    873,
+    2182,
+    1041,
+    2350
+   ],
+   "dp": [
+    332.6,
+    831.2,
+    396.6,
+    895.2
+   ],
+   "dp_wh": [
+    64.0,
+    64.0
+   ]
+  }
+ ]
+}

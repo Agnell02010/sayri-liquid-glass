@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <!--
+    Only the editable layout of the Control Center lives here, in its own
+    schema: the shell caches the extension's main schema in-process, so a new
+    key added there would not be visible until a login. This file is compiled
+    into schemas/gschemas.compiled and pannelli.js reads it through its own
+    Gio.SettingsSchemaSource, which is reloaded on every enable.
+  -->
+  <schema id="org.gnome.shell.extensions.macos-control-centre-lg.layout"
+          path="/org/gnome/shell/extensions/macos-control-centre-lg/layout/">
+    <key name="layout" type="s">
+      <default>'[{"id":"wifi","span":2,"col":0,"row":0},{"id":"media","span":2,"col":2,"row":0},{"id":"bluetooth","span":2,"col":0,"row":1},{"id":"night","span":2,"col":0,"row":2},{"id":"stage","span":1,"col":2,"row":2},{"id":"mirror","span":1,"col":3,"row":2},{"id":"dark","span":1,"col":0,"row":3},{"id":"shot","span":1,"col":1,"row":3},{"id":"focus","span":2,"col":2,"row":3},{"id":"display","span":4,"col":0,"row":4},{"id":"sound","span":4,"col":0,"row":5}]'</default>
+      <summary>Control Center layout</summary>
+      <description>JSON list of {id, span}. Order is the packing order; span 1 draws a block as a circle, span 2 as a pill (only the toggles can change). An id that is absent is removed from the grid.</description>
+    </key>
+    <key name="style" type="s">
+      <choices>
+        <choice value="pulsar"/>
+        <choice value="mac"/>
+      </choices>
+      <default>'pulsar'</default>
+      <summary>Graphic style</summary>
+      <description>pulsar = PulsarOS original graphics; mac = Mac graphic preset.</description>
+    </key>
+    <key name="animation" type="s">
+      <choices>
+        <choice value="pulsar"/>
+        <choice value="mac"/>
+      </choices>
+      <default>'pulsar'</default>
+      <summary>Animation style</summary>
+      <description>pulsar = PulsarOS original animations; mac = Mac style animations.</description>
+    </key>
+    <key name="blur-radius" type="i">
+      <range min="0" max="24"/>
+      <default>6</default>
+      <summary>Glass blur radius</summary>
+      <description>Blur strength of the Mac Control Center glass (Liquid Glass quick-settings blur radius).</description>
+    </key>
+    <key name="anim-pulsar" type="s">
+      <default>''</default>
+      <summary>Saved PulsarOS animation profile</summary>
+      <description>JSON backup of animazione.json while the Mac animation preset is active.</description>
+    </key>
+  </schema>
+</schemalist>

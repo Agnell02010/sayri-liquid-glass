@@ -691,6 +691,14 @@ class ChromaBackground(Gtk.DrawingArea):
         self._drop = 1.0
         self._glass = WallpaperGlass()
         self._screen_origin = (0, 0)
+        # Last drawn body (x, y, w, h) in widget coordinates.  The Liquid Glass
+        # host follows it so the compositor glass is always exactly under the
+        # visible pill/card, including during the entrance and card animations.
+        self._body_rect = None
+        # True while the GNOME Liquid Glass extension paints a real backdrop
+        # behind this surface.  It disables the static wallpaper crop and
+        # thins the body so the compositor glass is what shows through.
+        self.external_glass = False
         self.set_hexpand(True)
         self.set_vexpand(True)
         if is_pill:
@@ -706,6 +714,30 @@ class ChromaBackground(Gtk.DrawingArea):
             self._screen_origin = (int(x), int(y))
             self.queue_draw()
 
+    def body_rect(self):
+        """Last drawn glass body in widget coordinates, or None."""
+        return self._body_rect
+
+    def expected_body_rect(self):
+        """Body the widget is about to draw, before its first draw.
+
+        The response card does not scale or drop: its body is always the
+        widget rect inset by the pad.  Returning it immediately lets the
+        Liquid Glass host appear on the card's very first frame instead of
+        after the first expose (which made the glass look late).
+        """
+        if self.is_pill:
+            return None
+        w, h = self.get_width(), self.get_height()
+        if w <= 0 or h <= 0:
+            return None
+        pad = 6.0
+        return (pad, pad, max(1.0, w - 2 * pad), max(1.0, h - 2 * pad))
+
+    def body_alpha(self) -> float:
+        """Opacity the body is currently drawn with (entrance fade)."""
+        return max(0.0, min(1.0, getattr(self, "_appear", 1.0)))
+
     def animate_in(self) -> None:
         """Fade + scale the glass in, like the Siri bar appearing."""
         if self._appear_tag:
@@ -714,6 +746,7 @@ class ChromaBackground(Gtk.DrawingArea):
             return
         self._appear = 0.0
         self._drop = 0.0
+        self._body_rect = None
         self.queue_draw()
         start = time.monotonic()
 
@@ -874,6 +907,7 @@ class ChromaBackground(Gtk.DrawingArea):
             by = by + (bh - nh) / 2.0 - (1.0 - e) * 22.0
             bw, bh = nw, nh
             r = min(bh / 2.0, min(bw, bh) / 2.0)
+        self._body_rect = (bx, by, bw, bh)
         active = self.mode in ("active", "thinking", "speaking")
         t = self.angle
 
@@ -906,10 +940,12 @@ class ChromaBackground(Gtk.DrawingArea):
         except Exception:
             mon_w, mon_h, geo = 1920, 1080, 1
         ox, oy = self._screen_origin
-        blur = self._glass.surface(
-            int((ox + bx) * geo), int((oy + by) * geo),
-            max(1, int(bw * geo)), max(1, int(bh * geo)), mon_w, mon_h,
-        )
+        blur = None
+        if not self.external_glass:
+            blur = self._glass.surface(
+                int((ox + bx) * geo), int((oy + by) * geo),
+                max(1, int(bw * geo)), max(1, int(bh * geo)), mon_w, mon_h,
+            )
         if blur is not None:
             cr.save()
             cr.translate(bx, by)
@@ -937,27 +973,37 @@ class ChromaBackground(Gtk.DrawingArea):
         # 1. Smoked glass body.  Nearly opaque at the top and much more
         #    translucent towards the bottom, so the wallpaper's own light
         #    shows through the lower half exactly like the macOS 27 bar.
+        #    When the GNOME Liquid Glass extension is painting a real blurred
+        #    backdrop behind us, the body becomes thinner so that live glass
+        #    is what the bar/card actually shows.
+        body = 0.55 if self.external_glass else 1.0
         base = cairo.LinearGradient(0, by, 0, by + bh)
         if self.is_pill:
-            base.add_color_stop_rgba(0.00, 0.040, 0.040, 0.046, 1.00)
-            base.add_color_stop_rgba(0.10, 0.032, 0.032, 0.037, 0.96)
-            base.add_color_stop_rgba(0.24, 0.026, 0.026, 0.031, 0.85)
-            base.add_color_stop_rgba(0.38, 0.021, 0.021, 0.025, 0.74)
-            base.add_color_stop_rgba(0.52, 0.017, 0.017, 0.020, 0.62)
-            base.add_color_stop_rgba(0.66, 0.014, 0.014, 0.017, 0.49)
-            base.add_color_stop_rgba(0.80, 0.011, 0.011, 0.013, 0.34)
-            base.add_color_stop_rgba(0.92, 0.009, 0.009, 0.011, 0.17)
-            base.add_color_stop_rgba(1.00, 0.008, 0.008, 0.010, 0.03)
+            body_stops = (
+                (0.00, 0.040, 0.040, 0.046, 1.00),
+                (0.10, 0.032, 0.032, 0.037, 0.96),
+                (0.24, 0.026, 0.026, 0.031, 0.85),
+                (0.38, 0.021, 0.021, 0.025, 0.74),
+                (0.52, 0.017, 0.017, 0.020, 0.62),
+                (0.66, 0.014, 0.014, 0.017, 0.49),
+                (0.80, 0.011, 0.011, 0.013, 0.34),
+                (0.92, 0.009, 0.009, 0.011, 0.17),
+                (1.00, 0.008, 0.008, 0.010, 0.03),
+            )
         else:
-            base.add_color_stop_rgba(0.00, 0.040, 0.040, 0.046, 1.00)
-            base.add_color_stop_rgba(0.10, 0.032, 0.032, 0.037, 0.97)
-            base.add_color_stop_rgba(0.24, 0.026, 0.026, 0.031, 0.90)
-            base.add_color_stop_rgba(0.38, 0.021, 0.021, 0.025, 0.82)
-            base.add_color_stop_rgba(0.52, 0.017, 0.017, 0.020, 0.72)
-            base.add_color_stop_rgba(0.66, 0.014, 0.014, 0.017, 0.60)
-            base.add_color_stop_rgba(0.80, 0.011, 0.011, 0.013, 0.44)
-            base.add_color_stop_rgba(0.92, 0.009, 0.009, 0.011, 0.28)
-            base.add_color_stop_rgba(1.00, 0.008, 0.008, 0.010, 0.18)
+            body_stops = (
+                (0.00, 0.040, 0.040, 0.046, 1.00),
+                (0.10, 0.032, 0.032, 0.037, 0.97),
+                (0.24, 0.026, 0.026, 0.031, 0.90),
+                (0.38, 0.021, 0.021, 0.025, 0.82),
+                (0.52, 0.017, 0.017, 0.020, 0.72),
+                (0.66, 0.014, 0.014, 0.017, 0.60),
+                (0.80, 0.011, 0.011, 0.013, 0.44),
+                (0.92, 0.009, 0.009, 0.011, 0.28),
+                (1.00, 0.008, 0.008, 0.010, 0.18),
+            )
+        for pos, red, green, blue, alpha in body_stops:
+            base.add_color_stop_rgba(pos, red, green, blue, alpha * body)
         cr.set_source(base)
         cr.paint()
 
@@ -1828,8 +1874,15 @@ class SayriCajita(Gtk.Box):
         if tag:
             GLib.source_remove(tag)
             self._card_anim_tag = None
+        was_open = bool(self.card_revealer.get_reveal_child())
         if visible:
             self.card_revealer.set_reveal_child(True)
+            if not was_open:
+                # Start fully transparent *now*: the glass host reads this
+                # opacity on the very first frame, before _step() runs, and
+                # must not show a full-size glass rectangle before the card.
+                self.card_overlay.set_opacity(0.0)
+                self.card_overlay.set_margin_top(-10)
         duration = 0.34 if visible else 0.20
         start = time.monotonic()
 
@@ -1856,6 +1909,11 @@ class SayriCajita(Gtk.Box):
             return True
 
         self._card_anim_tag = GLib.timeout_add(16, _step)
+        # Drive the Liquid Glass host at the same frame rate while the card
+        # slides/fades, so the glass appears together with it.
+        overlay = getattr(self.app, "overlay", None)
+        if overlay is not None and hasattr(overlay, "_lg_start_anim"):
+            overlay._lg_start_anim()
 
     def show_card(self) -> None:
         if self.card_stack.get_visible_child_name() == "chat":
@@ -4289,6 +4347,82 @@ class SayriCajita(Gtk.Box):
             u_card.append(u_desc_lbl)
 
             self.settings_box.append(u_card)
+
+        # Liquid Glass (GNOME extension) — toggles for the bar and the answer.
+        overlay = getattr(self.app, "overlay", None)
+        if overlay is not None and hasattr(overlay, "refresh_glass_availability"):
+            overlay.refresh_glass_availability()
+        lg_available = bool(getattr(overlay, "_lg_available", False))
+        lg_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        lg_card.add_css_class("sayri-card-item")
+        lg_card.set_margin_top(6)
+
+        lg_title = Gtk.Label()
+        lg_title.set_markup("<span foreground='#ffffff' weight='700' size='9500'>Liquid Glass (GNOME extension)</span>")
+        lg_title.set_halign(Gtk.Align.START)
+        lg_card.append(lg_title)
+
+        for lg_key, lg_label, lg_desc in (
+            (
+                "liquid_glass_bar",
+                "Pillola con Liquid Glass",
+                "Il compositor disegna il vetro sfocato dietro la barra. Richiede "
+                "l'estensione GNOME Liquid Glass attiva e senza l'esclusione di Sayri.",
+            ),
+            (
+                "liquid_glass_card",
+                "Risposta con Liquid Glass",
+                "Il compositor disegna il vetro sfocato dietro la card della risposta, "
+                "separatamente dalla pillola.",
+            ),
+        ):
+            lg_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            lg_row.set_valign(Gtk.Align.CENTER)
+
+            lg_lbl = Gtk.Label()
+            lg_lbl.set_markup(
+                f"<span foreground='#ffffff' weight='700' size='9500'>{GLib.markup_escape_text(lg_label)}</span>"
+            )
+            lg_lbl.set_halign(Gtk.Align.START)
+            lg_lbl.set_hexpand(True)
+            lg_row.append(lg_lbl)
+
+            lg_sw = Gtk.Switch()
+            lg_sw.set_valign(Gtk.Align.CENTER)
+            lg_sw.set_active(cfg.get_bool("ui", lg_key, True))
+            lg_sw.set_sensitive(lg_available)
+
+            def _on_lg_toggle(sw, _gparam, key=lg_key):
+                if cfg:
+                    cfg.set_bool("ui", key, sw.get_active())
+                ov = getattr(self.app, "overlay", None)
+                if ov is not None and hasattr(ov, "apply_glass_settings"):
+                    ov.apply_glass_settings()
+
+            lg_sw.connect("notify::active", _on_lg_toggle)
+            lg_row.append(lg_sw)
+            lg_card.append(lg_row)
+
+            lg_sub = Gtk.Label()
+            lg_sub.set_markup(
+                f"<span foreground='#94a3b8' size='8500'>{GLib.markup_escape_text(lg_desc)}</span>"
+            )
+            lg_sub.set_halign(Gtk.Align.START)
+            lg_sub.set_wrap(True)
+            lg_card.append(lg_sub)
+
+        if not lg_available:
+            lg_warn = Gtk.Label()
+            lg_warn.set_markup(
+                "<span foreground='#f59e0b' size='8500'>Estensione non rilevata: "
+                "attiva Liquid Glass e 'Apply to all windows', oppure riapplica "
+                "la compatibilità con <tt>./liquid-glass-ext-compat.sh on</tt>.</span>"
+            )
+            lg_warn.set_halign(Gtk.Align.START)
+            lg_warn.set_wrap(True)
+            lg_card.append(lg_warn)
+
+        self.settings_box.append(lg_card)
 
         # Window & Overlay Behavior
         wb_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)

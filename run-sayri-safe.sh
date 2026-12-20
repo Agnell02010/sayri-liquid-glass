@@ -4,7 +4,8 @@
 # Safety measures (the goal is to never touch the live session):
 #   * runs from ~/Projects/sayri-liquid-glass, not /usr/share/sayri
 #   * isolated config + state dirs, so no IPC with the running Sayri instance
-#   * Wayland backend + Cairo renderer + software GL
+#   * Wayland backend + Cairo renderer + software GL (use --x11 for the
+#     compositor Liquid Glass, which needs X11/XWayland host windows)
 #   * WebKit orb disabled by default (use --with-orb to enable it)
 #   * optional auto-quit so a test cannot leave a stuck overlay behind
 #
@@ -12,6 +13,7 @@
 #   ./run-sayri-safe.sh                 # show the glass pill without WebKit
 #   ./run-sayri-safe.sh --timeout 20    # auto-close after 20 seconds
 #   ./run-sayri-safe.sh --with-orb      # also render the WebKit orb
+#   ./run-sayri-safe.sh --x11           # X11/XWayland: test the real glass
 #   ./run-sayri-safe.sh --logs          # keep the log in /tmp/opencode
 set -euo pipefail
 
@@ -20,14 +22,16 @@ cd "$(dirname "$0")"
 WITH_ORB=0
 TIMEOUT_MS=""
 SHOW_LOGS=0
+USE_X11=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --with-orb) WITH_ORB=1; shift ;;
+    --x11) USE_X11=1; shift ;;
     --timeout)
       [[ $# -ge 2 ]] || { echo "--timeout needs a number of seconds" >&2; exit 2; }
       TIMEOUT_MS=$(( $2 * 1000 )); shift 2 ;;
     --logs) SHOW_LOGS=1; shift ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -78,8 +82,13 @@ export SAYRI_API_PORT=18765
 export SAYRI_SKIP_PRELOAD=1
 export SAYRI_SKIP_BLUR_LIST=1
 export SAYRI_SKIP_AUTOSTART=1
-export SAYRI_FORCE_WAYLAND=1
-export GDK_BACKEND=wayland
+if [[ $USE_X11 -eq 1 ]]; then
+  unset SAYRI_FORCE_WAYLAND
+  export GDK_BACKEND=x11
+else
+  export SAYRI_FORCE_WAYLAND=1
+  export GDK_BACKEND=wayland
+fi
 export GSK_RENDERER=cairo
 export LIBGL_ALWAYS_SOFTWARE=1
 export WEBKIT_DISABLE_DMABUF_RENDERER=1

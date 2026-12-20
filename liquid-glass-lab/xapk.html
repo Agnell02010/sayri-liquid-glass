@@ -1,0 +1,1747 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DrizL Glass · port XAPK</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #06060a;
+    color: #eef0f6;
+    font: 500 13px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #stage { position: fixed; inset: 0; pointer-events: none; }
+  #hint {
+    position: absolute; left: 0; right: 0; top: 14px; text-align: center;
+    font-size: 11.5px; letter-spacing: .01em; color: #cfd3e0; opacity: .85;
+    padding: 0 40px;
+  }
+  #tog {
+    position: absolute; top: 10px; right: 10px; pointer-events: auto;
+    border: 1px solid rgba(255,255,255,.18); background: rgba(20,20,28,.55);
+    color: #e7e9f2; font: inherit; font-size: 11.5px; padding: 7px 13px;
+    border-radius: 999px; backdrop-filter: blur(8px); cursor: pointer;
+  }
+  #sheet {
+    position: absolute; pointer-events: auto; display: flex; align-items: center;
+    gap: 10px; padding: 0 10px; overflow: hidden; cursor: grab;
+    touch-action: none;
+  }
+  #sheetArt { width: 42px; height: 42px; border-radius: 9px; flex: none;
+    background: conic-gradient(from 200deg, #ff5a3c, #ffd166, #38e8d0, #6a5cff, #ff5a3c); }
+  #sheetText { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  #sheetText b { font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; }
+  #sheetText span { font-size: 11px; opacity: .68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #play {
+    flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.14); color: #fff; font-size: 11px; cursor: pointer;
+  }
+  #dock { position: absolute; display: flex; align-items: center; pointer-events: auto;
+    touch-action: none; }
+  .tab {
+    flex: 1; height: 100%; border: 0; background: none; color: #c9ccd8;
+    font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: .01em;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; cursor: pointer; transition: color .18s ease;
+  }
+  .tab.on { color: #fff; }
+  .tab svg { width: 19px; height: 19px; display: block; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="stage">
+  <p id="hint">trascina la barra · tocca un tab · tira giù il player</p>
+  <button id="tog">chiaro</button>
+  <div id="sheet">
+    <div id="sheetArt"></div>
+    <div id="sheetText"><b>Liquid Glass</b><span>DrizL Music · shader XAPK</span></div>
+    <button id="play" aria-label="play">▶</button>
+  </div>
+  <nav id="dock">
+    <button class="tab on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="16" r="2.6"/></svg><span>Ascolta</span></button>
+    <button class="tab" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.2 4.2"/></svg><span>Cerca</span></button>
+    <button class="tab" data-i="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 15v-4a9 9 0 0118 0v4"/><path d="M6.2 13.5a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 012-2zM17.8 13.5a2 2 0 012 2v3a2 2 0 01-2 2H17a2 2 0 01-2-2v-3a2 2 0 012-2z"/></svg><span>Radio</span></button>
+    <button class="tab" data-i="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Libreria</span></button>
+  </nav>
+</div>
+<script>
+/* ---------------------------------------------------------------- shader */
+const RENDER_FRAG = `#version 300 es
+precision mediump float;
+precision highp int;
+
+float _5182 = 0.0;
+vec4 _5183 = vec4(0.0);
+
+uniform highp sampler2D uBackgroundTexture;
+uniform highp vec4 uBackgroundFallback;
+uniform highp vec4 uFrost;
+uniform highp vec4 uOpticalProps;
+uniform highp vec3 uLightConfig;
+uniform highp vec2 uSize;
+uniform highp vec2 uCaptureOffset;
+uniform highp vec2 uGeometryOffset;
+uniform highp vec2 uGeometrySize;
+uniform highp sampler2D uGeometryTexture;
+uniform highp float uLensModel;
+uniform highp vec4 uEdgeConfig;
+uniform highp float uPinchStrength;
+uniform highp vec3 uRimConfig;
+uniform highp vec4 uGlassColor;
+uniform highp float uBodyMode;
+uniform highp float uWhitenGated;
+uniform highp float uWhiten;
+uniform highp float uBodyShade;
+uniform highp vec2 uLightDirection;
+uniform highp float uTouchIntensity;
+uniform highp vec2 uTouchPosition;
+uniform highp float uPlatformViewMode;
+
+in highp vec2 _fragCoord;
+layout(location = 0) out highp vec4 fragColor;
+
+void main()
+{
+    highp vec2 _753 = vec2(1.0) / uSize;
+    highp vec2 _758 = _fragCoord + uCaptureOffset;
+    highp vec2 _760 = _758 * _753;
+    highp vec2 _772 = clamp((_fragCoord - uGeometryOffset) / uGeometrySize, vec2(0.0), vec2(1.0));
+    highp vec4 _777 = texture(uGeometryTexture, _772);
+    highp float _779 = _777.w;
+    if (_779 < 0.00999999977648258209228515625)
+    {
+        fragColor = vec4(0.0);
+    }
+    else
+    {
+        highp vec2 _2724 = _777.xy * 2.0;
+        highp vec2 _2726 = _2724 - vec2(1.0);
+        highp float _795 = dot(_2726, _2726);
+        highp float _800 = sqrt(max(0.0, 1.0 - _795));
+        highp float _804 = _2726.x;
+        highp float _2731 = _777.z;
+        highp float _2737 = sqrt(max(0.0, _2731 * (2.0 - _2731)));
+        highp float _815 = uOpticalProps.z * 8.0;
+        bool _818 = uLensModel > 0.5;
+        highp vec2 _4910 = vec2(0.0);
+        if (_818)
+        {
+            _4910 = (((vec2(1.0) - _2724) * (uOpticalProps.x - 1.0)) * length(_2726)) * _815;
+        }
+        else
+        {
+            highp vec3 _844 = refract(vec3(0.0, 0.0, -1.0), vec3(_804, _2726.y, _800), 1.0 / max(uOpticalProps.x, 0.001000000047497451305389404296875));
+            _4910 = _844.xy * (((_2737 * uOpticalProps.z) + _815) / max(0.001000000047497451305389404296875, abs(_844.z)));
+        }
+        highp vec2 _861 = _4910 * uOpticalProps.w;
+        highp float _868 = 0.5 * min(uGeometrySize.x, uGeometrySize.y);
+        highp float _871 = length(_861);
+        highp vec2 _4911 = vec2(0.0);
+        if (_871 > _868)
+        {
+            _4911 = _861 * (_868 / _871);
+        }
+        else
+        {
+            _4911 = _861;
+        }
+        highp float _888 = _2731 * uOpticalProps.z;
+        highp float _901 = max(0.100000001490116119384765625, uEdgeConfig.z);
+        highp float _905 = 3.0 * _901;
+        highp float _909 = _888 / _905;
+        highp float _913 = _901 * 144.0;
+        highp float _916 = step(_913, uGeometrySize.y);
+        bool _924 = uPinchStrength > 0.001000000047497451305389404296875;
+        highp vec2 _4912 = vec2(0.0);
+        highp float _4962 = 0.0;
+        highp vec2 _4977 = vec2(0.0);
+        if (_818 && _924)
+        {
+            highp vec2 _4913 = vec2(0.0);
+            highp float _4963 = 0.0;
+            highp vec2 _4978 = vec2(0.0);
+            if (_916 < 0.5)
+            {
+                _4978 = vec2(0.0);
+                _4963 = 0.0;
+                _4913 = mix(_4911, (((vec2(1.0) - _2724) / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05))) * (_901 * 14.40000057220458984375)) * (smoothstep(0.3499999940395355224609375, 0.75, _909) * (1.0 - smoothstep(1.14999997615814208984375, 1.75, _909))), vec2(clamp(uPinchStrength, 0.0, 1.0)));
+            }
+            else
+            {
+                highp float _970 = clamp(uPinchStrength * 2.857142925262451171875, 0.0, 1.0);
+                highp vec2 _974 = _772 - vec2(0.5);
+                highp float _981 = _974.x;
+                highp float _1008 = smoothstep(0.319999992847442626953125, 0.699999988079071044921875, clamp(1.0 - (((0.5 - abs(_981)) * uGeometrySize.x) / max(uGeometrySize.y * 0.651400029659271240234375, 1.0)), 0.0, 1.0));
+                highp float _1013 = ((1.0 - smoothstep(0.660000026226043701171875, 0.790000021457672119140625, (abs(_974) * 2.0).y)) * _1008) * _970;
+                highp vec2 _1032 = (vec2(1.0) - _2724) / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05));
+                highp vec2 _1062 = -_1032;
+                _4978 = vec2(((-((_981 >= 0.0) ? 1.0 : (-1.0))) * (_901 * 16.799999237060546875)) * (smoothstep(0.449999988079071044921875, 1.14999997615814208984375, _909) * (1.0 - smoothstep(2.599999904632568359375, 9.3999996185302734375, _909))), ((-31.1999988555908203125) * (_974.y * _901)) * (smoothstep(0.449999988079071044921875, 1.25, _909) * (1.0 - smoothstep(2.2000000476837158203125, 9.0, _909)))) * _1013;
+                _4963 = _1013;
+                _4913 = mix(_4911, ((_1032 * (vec2(3.900000095367431640625 + (1.2000000476837158203125 * _1008), 3.900000095367431640625 * _1008) * _905)) * (smoothstep(0.2199999988079071044921875, 0.550000011920928955078125, _909) * (1.0 - smoothstep(0.949999988079071044921875, 1.35000002384185791015625, _909)))) + (((vec2(_1062.x, _1062.y * 0.3499999940395355224609375) * (_901 * 7.799999713897705078125)) * (smoothstep(1.35000002384185791015625, 4.400000095367431640625, _909) * (1.0 - smoothstep(5.400000095367431640625, 7.80000019073486328125, _909)))) * _1008), vec2(_970));
+            }
+            _4977 = _4978;
+            _4962 = _4963;
+            _4912 = _4913;
+        }
+        else
+        {
+            _4977 = vec2(0.0);
+            _4962 = 0.0;
+            _4912 = _4911;
+        }
+        bool _1143 = false;
+        if (_818)
+        {
+            _1143 = uFrost.x <= 0.0;
+        }
+        else
+        {
+            _1143 = _818;
+        }
+        bool _1148 = uRimConfig.x > 0.001000000047497451305389404296875;
+        bool _1159 = false;
+        if (!_1148)
+        {
+            bool _1158 = false;
+            if (_1143)
+            {
+                _1158 = uRimConfig.y > 0.001000000047497451305389404296875;
+            }
+            else
+            {
+                _1158 = _1143;
+            }
+            _1159 = _1158;
+        }
+        else
+        {
+            _1159 = _1148;
+        }
+        highp float _4926 = 0.0;
+        highp vec2 _4941 = vec2(0.0);
+        if (_1159)
+        {
+            highp float _1174 = (1.0 - smoothstep(0.75 * _901, 2.0 * _901, _888)) * (1.0 - step(0.999000012874603271484375, _2737));
+            highp vec2 _4942 = vec2(0.0);
+            if ((_916 < 0.5) || (uPinchStrength <= 0.001000000047497451305389404296875))
+            {
+                _4942 = mix(_4912, (_2726 / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05))) * (2.5 * _901), vec2(_1174));
+            }
+            else
+            {
+                _4942 = _4912;
+            }
+            _4941 = _4942;
+            _4926 = _1174;
+        }
+        else
+        {
+            _4941 = _4912;
+            _4926 = 0.0;
+        }
+        highp vec2 _4947 = vec2(0.0);
+        if (_924)
+        {
+            highp vec2 _1205 = _772 - vec2(0.5);
+            highp vec2 _1209 = abs(_1205) * 2.0;
+            highp float _1212 = _1209.x;
+            highp float _1215 = _1212 * _1212;
+            highp float _1222 = _1209.y;
+            highp float _1225 = _1222 * _1222;
+            highp float _1240 = smoothstep(0.0, 1.0, sqrt(sqrt((_1215 * _1215) + (_1225 * _1225))));
+            highp vec2 _4930 = vec2(0.0);
+            if (_818 && (_916 > 0.5))
+            {
+                highp float _1255 = 1.0 - step(_901 * 168.0, uGeometrySize.y);
+                _4930 = vec2(0.0, (((_1205.y * (1.0 - smoothstep(0.4799999892711639404296875, 0.839999973773956298828125, clamp(1.0 - (((0.5 - abs(_1205.x)) * uGeometrySize.x) / max(uGeometrySize.y * 0.651400029659271240234375, 1.0)), 0.0, 1.0)))) * (smoothstep(mix(0.4199999868869781494140625, 0.2599999904632568359375, _1255), mix(0.7400000095367431640625, 0.660000026226043701171875, _1255), _1222) * smoothstep(1.35000002384185791015625, 5.19999980926513671875, _909))) * uPinchStrength) * ((mix(0.24500000476837158203125, 0.37999999523162841796875, _1255) * uGeometrySize.y) * _753.y)) * (1.0 - _4926);
+            }
+            else
+            {
+                highp vec2 _4931 = vec2(0.0);
+                if (_818)
+                {
+                    _4931 = ((((vec2(_1205.x, _1205.y * (1.0 - (0.319999992847442626953125 * smoothstep(0.550000011920928955078125, 0.920000016689300537109375, _1212)))) * _1240) * smoothstep(1.7999999523162841796875, 5.19999980926513671875, _909)) * uPinchStrength) * (_753 * (_901 * 46.5))) * (_779 * (1.0 - _4926));
+                }
+                else
+                {
+                    _4931 = (((_1205 * _1240) * uPinchStrength) * 0.02500000037252902984619140625) * (_779 * (1.0 - _4926));
+                }
+                _4930 = _4931;
+            }
+            _4947 = clamp(_760 + _4930, vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375));
+        }
+        else
+        {
+            _4947 = _760;
+        }
+        highp float _4934 = 0.0;
+        if (_818)
+        {
+            _4934 = _916 * clamp(uPinchStrength * 0.89999997615814208984375, 0.0, 0.36000001430511474609375);
+        }
+        else
+        {
+            _4934 = 0.0;
+        }
+        highp float _1404 = max(uOpticalProps.y, _4934);
+        bool _1407 = uFrost.x > 0.0;
+        highp vec4 _5000 = vec4(0.0);
+        if (_1407 && (_4926 <= 0.0))
+        {
+            highp vec4 _1416 = texture(uBackgroundTexture, _4947);
+            highp float _1417 = _1416.w;
+            highp float _4999 = 0.0;
+            if (uBackgroundFallback.w > 0.0)
+            {
+                _4999 = _1417 + (uBackgroundFallback.w * (1.0 - _1417));
+            }
+            else
+            {
+                _4999 = _1417;
+            }
+            _5000 = vec4(0.0, 0.0, 0.0, _4999);
+        }
+        else
+        {
+            bool _1437 = _795 < 9.9999997473787516355514526367188e-05;
+            bool _1444 = false;
+            if (_1437)
+            {
+                _1444 = dot(_4941, _4941) < 9.9999997473787516355514526367188e-05;
+            }
+            else
+            {
+                _1444 = _1437;
+            }
+            highp vec4 _5001 = vec4(0.0);
+            if (_1444)
+            {
+                highp vec2 _2759 = (_4947 * uSize) - vec2(0.5);
+                highp vec2 _2761 = fract(_2759);
+                highp vec2 _2763 = floor(_2759);
+                highp vec4 _2776 = texture(uBackgroundTexture, (_2763 + vec2(0.5)) * _753);
+                highp vec4 _2783 = texture(uBackgroundTexture, (_2763 + vec2(1.5, 0.5)) * _753);
+                highp vec4 _2790 = texture(uBackgroundTexture, (_2763 + vec2(0.5, 1.5)) * _753);
+                highp vec4 _2797 = texture(uBackgroundTexture, (_2763 + vec2(1.5)) * _753);
+                highp vec4 _2802 = vec4(_2761.x);
+                highp vec4 _2815 = mix(mix(_2776, _2783, _2802), mix(_2790, _2797, _2802), vec4(_2761.y));
+                highp vec4 _4998 = vec4(0.0);
+                if (uBackgroundFallback.w > 0.0)
+                {
+                    highp float _2826 = _2815.w;
+                    highp float _2827 = 1.0 - _2826;
+                    _4998 = vec4(_2815.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _2827), _2826 + (uBackgroundFallback.w * _2827));
+                }
+                else
+                {
+                    _4998 = _2815;
+                }
+                _5001 = _4998;
+            }
+            else
+            {
+                highp vec4 _5002 = vec4(0.0);
+                if (_1404 < 0.00999999977648258209228515625)
+                {
+                    highp vec2 _1464 = _4947 + (_4941 * _753);
+                    highp vec2 _2869 = (_1464 * uSize) - vec2(0.5);
+                    highp vec2 _2871 = fract(_2869);
+                    highp vec2 _2873 = floor(_2869);
+                    highp vec4 _2886 = texture(uBackgroundTexture, (_2873 + vec2(0.5)) * _753);
+                    highp vec4 _2893 = texture(uBackgroundTexture, (_2873 + vec2(1.5, 0.5)) * _753);
+                    highp vec4 _2900 = texture(uBackgroundTexture, (_2873 + vec2(0.5, 1.5)) * _753);
+                    highp vec4 _2907 = texture(uBackgroundTexture, (_2873 + vec2(1.5)) * _753);
+                    highp vec4 _2912 = vec4(_2871.x);
+                    highp vec4 _2925 = mix(mix(_2886, _2893, _2912), mix(_2900, _2907, _2912), vec4(_2871.y));
+                    bool _2928 = uBackgroundFallback.w > 0.0;
+                    highp vec4 _4990 = vec4(0.0);
+                    if (_2928)
+                    {
+                        highp float _2936 = _2925.w;
+                        highp float _2937 = 1.0 - _2936;
+                        _4990 = vec4(_2925.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _2937), _2936 + (uBackgroundFallback.w * _2937));
+                    }
+                    else
+                    {
+                        _4990 = _2925;
+                    }
+                    highp vec4 _5003 = vec4(0.0);
+                    if (_4926 > 0.0)
+                    {
+                        highp vec2 _1493 = ((vec2(-_2726.y, _804) / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05))) * (1.5 * _901)) * _753;
+                        highp vec2 _2979 = ((_1464 + _1493) * uSize) - vec2(0.5);
+                        highp vec2 _2981 = fract(_2979);
+                        highp vec2 _2983 = floor(_2979);
+                        highp vec4 _2996 = texture(uBackgroundTexture, (_2983 + vec2(0.5)) * _753);
+                        highp vec4 _3003 = texture(uBackgroundTexture, (_2983 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3010 = texture(uBackgroundTexture, (_2983 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3017 = texture(uBackgroundTexture, (_2983 + vec2(1.5)) * _753);
+                        highp vec4 _3022 = vec4(_2981.x);
+                        highp vec4 _3035 = mix(mix(_2996, _3003, _3022), mix(_3010, _3017, _3022), vec4(_2981.y));
+                        highp vec4 _4992 = vec4(0.0);
+                        if (_2928)
+                        {
+                            highp float _3046 = _3035.w;
+                            highp float _3047 = 1.0 - _3046;
+                            _4992 = vec4(_3035.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _3047), _3046 + (uBackgroundFallback.w * _3047));
+                        }
+                        else
+                        {
+                            _4992 = _3035;
+                        }
+                        highp vec2 _3089 = ((_1464 - _1493) * uSize) - vec2(0.5);
+                        highp vec2 _3091 = fract(_3089);
+                        highp vec2 _3093 = floor(_3089);
+                        highp vec4 _3106 = texture(uBackgroundTexture, (_3093 + vec2(0.5)) * _753);
+                        highp vec4 _3113 = texture(uBackgroundTexture, (_3093 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3120 = texture(uBackgroundTexture, (_3093 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3127 = texture(uBackgroundTexture, (_3093 + vec2(1.5)) * _753);
+                        highp vec4 _3132 = vec4(_3091.x);
+                        highp vec4 _3145 = mix(mix(_3106, _3113, _3132), mix(_3120, _3127, _3132), vec4(_3091.y));
+                        highp vec4 _4993 = vec4(0.0);
+                        if (_2928)
+                        {
+                            highp float _3156 = _3145.w;
+                            highp float _3157 = 1.0 - _3156;
+                            _4993 = vec4(_3145.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _3157), _3156 + (uBackgroundFallback.w * _3157));
+                        }
+                        else
+                        {
+                            _4993 = _3145;
+                        }
+                        _5003 = mix(_4990, (_4990 + (_4992 + _4993)) * vec4(0.3333333432674407958984375), vec4(_4926));
+                    }
+                    else
+                    {
+                        _5003 = _4990;
+                    }
+                    _5002 = _5003;
+                }
+                else
+                {
+                    highp vec4 _5004 = vec4(0.0);
+                    if (((_916 > 0.5) && _818) && _924)
+                    {
+                        highp vec2 _3199 = ((_4947 + (_4941 * _753)) * uSize) - vec2(0.5);
+                        highp vec2 _3201 = fract(_3199);
+                        highp vec2 _3203 = floor(_3199);
+                        highp vec4 _3216 = texture(uBackgroundTexture, (_3203 + vec2(0.5)) * _753);
+                        highp vec4 _3223 = texture(uBackgroundTexture, (_3203 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3230 = texture(uBackgroundTexture, (_3203 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3237 = texture(uBackgroundTexture, (_3203 + vec2(1.5)) * _753);
+                        highp vec4 _3242 = vec4(_3201.x);
+                        highp vec4 _3255 = mix(mix(_3216, _3223, _3242), mix(_3230, _3237, _3242), vec4(_3201.y));
+                        bool _3258 = uBackgroundFallback.w > 0.0;
+                        highp vec4 _4954 = vec4(0.0);
+                        if (_3258)
+                        {
+                            highp float _3266 = _3255.w;
+                            highp float _3267 = 1.0 - _3266;
+                            _4954 = vec4(_3255.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _3267), _3266 + (uBackgroundFallback.w * _3267));
+                        }
+                        else
+                        {
+                            _4954 = _3255;
+                        }
+                        highp float _1555 = (_4962 * smoothstep(0.449999988079071044921875, 1.14999997615814208984375, _909)) * (1.0 - _4926);
+                        highp vec4 _5005 = vec4(0.0);
+                        if (_1555 > 0.001000000047497451305389404296875)
+                        {
+                            highp vec4 _1581 = texture(uBackgroundTexture, clamp(((uGeometryOffset + (vec2((_772.x >= 0.5) ? 0.2599999904632568359375 : 0.7400000095367431640625, 0.180000007152557373046875) * uGeometrySize)) + uCaptureOffset) * _753, vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375)));
+                            highp vec3 _1582 = _1581.xyz;
+                            highp float _1587 = 1.0 - step(0.3499999940395355224609375, dot(_1582, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)));
+                            highp vec2 _3309 = (clamp(_760 + (_4977 * _753), vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375)) * uSize) - vec2(0.5);
+                            highp vec2 _3311 = fract(_3309);
+                            highp vec2 _3313 = floor(_3309);
+                            highp vec4 _3326 = texture(uBackgroundTexture, (_3313 + vec2(0.5)) * _753);
+                            highp vec4 _3333 = texture(uBackgroundTexture, (_3313 + vec2(1.5, 0.5)) * _753);
+                            highp vec4 _3340 = texture(uBackgroundTexture, (_3313 + vec2(0.5, 1.5)) * _753);
+                            highp vec4 _3347 = texture(uBackgroundTexture, (_3313 + vec2(1.5)) * _753);
+                            highp vec4 _3352 = vec4(_3311.x);
+                            highp vec4 _3365 = mix(mix(_3326, _3333, _3352), mix(_3340, _3347, _3352), vec4(_3311.y));
+                            highp vec4 _4983 = vec4(0.0);
+                            if (_3258)
+                            {
+                                _4983 = vec4(_3365.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3365.w)), _5182);
+                            }
+                            else
+                            {
+                                _4983 = _3365;
+                            }
+                            highp vec3 _1609 = _4983.xyz;
+                            highp float _1612 = length(_1609 - _1582);
+                            highp float _1621 = max(_4983.x, max(_4983.y, _4983.z));
+                            highp float _1632 = _1621 - min(_4983.x, min(_4983.y, _4983.z));
+                            highp float _1639 = smoothstep(0.07999999821186065673828125, 0.180000007152557373046875, _1632);
+                            highp float _1646 = max(smoothstep(0.37999999523162841796875, 0.550000011920928955078125, _1621), _1639);
+                            highp float _1673 = (_1404 * 0.7200000286102294921875) * mix(max(smoothstep(0.2199999988079071044921875, 0.4000000059604644775390625, _1612), smoothstep(0.0500000007450580596923828125, 0.14000000059604644775390625, _1632)), _1646, _1587);
+                            highp vec3 _4989 = vec3(0.0);
+                            if (_1673 > 0.00200000009499490261077880859375)
+                            {
+                                highp vec2 _3419 = (clamp(_760 + ((_4977 * (1.0 + _1673)) * _753), vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375)) * uSize) - vec2(0.5);
+                                highp vec2 _3421 = fract(_3419);
+                                highp vec2 _3423 = floor(_3419);
+                                highp vec4 _3436 = texture(uBackgroundTexture, (_3423 + vec2(0.5)) * _753);
+                                highp vec4 _3443 = texture(uBackgroundTexture, (_3423 + vec2(1.5, 0.5)) * _753);
+                                highp vec4 _3450 = texture(uBackgroundTexture, (_3423 + vec2(0.5, 1.5)) * _753);
+                                highp vec4 _3457 = texture(uBackgroundTexture, (_3423 + vec2(1.5)) * _753);
+                                highp vec4 _3462 = vec4(_3421.x);
+                                highp vec4 _3475 = mix(mix(_3436, _3443, _3462), mix(_3450, _3457, _3462), vec4(_3421.y));
+                                highp vec4 _4985 = vec4(0.0);
+                                if (_3258)
+                                {
+                                    _4985 = vec4(_3475.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3475.w)), _5182);
+                                }
+                                else
+                                {
+                                    _4985 = _3475;
+                                }
+                                highp vec2 _3529 = (clamp(_760 + ((_4977 * (1.0 - _1673)) * _753), vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375)) * uSize) - vec2(0.5);
+                                highp vec2 _3531 = fract(_3529);
+                                highp vec2 _3533 = floor(_3529);
+                                highp vec4 _3546 = texture(uBackgroundTexture, (_3533 + vec2(0.5)) * _753);
+                                highp vec4 _3553 = texture(uBackgroundTexture, (_3533 + vec2(1.5, 0.5)) * _753);
+                                highp vec4 _3560 = texture(uBackgroundTexture, (_3533 + vec2(0.5, 1.5)) * _753);
+                                highp vec4 _3567 = texture(uBackgroundTexture, (_3533 + vec2(1.5)) * _753);
+                                highp vec4 _3572 = vec4(_3531.x);
+                                highp vec4 _3585 = mix(mix(_3546, _3553, _3572), mix(_3560, _3567, _3572), vec4(_3531.y));
+                                highp vec4 _4986 = vec4(0.0);
+                                if (_3258)
+                                {
+                                    _4986 = vec4(_3585.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3585.w)), _5182);
+                                }
+                                else
+                                {
+                                    _4986 = _3585;
+                                }
+                                highp float _1729 = mix(1.0, smoothstep(0.039999999105930328369140625, 0.119999997317790985107421875, min(dot(_4985.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)), dot(_4986.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)))), _1587);
+                                highp vec3 _4718 = _1609;
+                                _4718.x = mix(_4983.x, _4985.x, _1729);
+                                _4718.z = mix(_4983.z, _4986.z, _1729);
+                                _4989 = _4718;
+                            }
+                            else
+                            {
+                                _4989 = _1609;
+                            }
+                            _5005 = vec4(mix(_4954.xyz, _4989, vec3(mix(max(smoothstep(0.23999999463558197021484375, 0.4199999868869781494140625, _1612), _1639), _1646 * smoothstep(0.0500000007450580596923828125, 0.119999997317790985107421875, dot(_4954.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))), _1587) * _1555)), _4954.w);
+                        }
+                        else
+                        {
+                            _5005 = _4954;
+                        }
+                        _5004 = _5005;
+                    }
+                    else
+                    {
+                        highp vec2 _3639 = ((_4947 + (_4941 * _753)) * uSize) - vec2(0.5);
+                        highp vec2 _3641 = fract(_3639);
+                        highp vec2 _3643 = floor(_3639);
+                        highp vec4 _3656 = texture(uBackgroundTexture, (_3643 + vec2(0.5)) * _753);
+                        highp vec4 _3663 = texture(uBackgroundTexture, (_3643 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3670 = texture(uBackgroundTexture, (_3643 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3677 = texture(uBackgroundTexture, (_3643 + vec2(1.5)) * _753);
+                        highp vec4 _3682 = vec4(_3641.x);
+                        highp vec4 _3695 = mix(mix(_3656, _3663, _3682), mix(_3670, _3677, _3682), vec4(_3641.y));
+                        bool _3698 = uBackgroundFallback.w > 0.0;
+                        highp vec4 _4949 = vec4(0.0);
+                        if (_3698)
+                        {
+                            highp float _3706 = _3695.w;
+                            highp float _3707 = 1.0 - _3706;
+                            _4949 = vec4(_5182, (_3695.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _3707)).y, _5182, _3706 + (uBackgroundFallback.w * _3707));
+                        }
+                        else
+                        {
+                            _4949 = _3695;
+                        }
+                        highp vec2 _1784 = _4941 * (_1404 * 0.5);
+                        highp vec2 _3749 = ((_4947 + ((_4941 + _1784) * _753)) * uSize) - vec2(0.5);
+                        highp vec2 _3751 = fract(_3749);
+                        highp vec2 _3753 = floor(_3749);
+                        highp vec4 _3766 = texture(uBackgroundTexture, (_3753 + vec2(0.5)) * _753);
+                        highp vec4 _3773 = texture(uBackgroundTexture, (_3753 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3780 = texture(uBackgroundTexture, (_3753 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3787 = texture(uBackgroundTexture, (_3753 + vec2(1.5)) * _753);
+                        highp vec4 _3792 = vec4(_3751.x);
+                        highp vec4 _3805 = mix(mix(_3766, _3773, _3792), mix(_3780, _3787, _3792), vec4(_3751.y));
+                        highp vec4 _4952 = vec4(0.0);
+                        if (_3698)
+                        {
+                            _4952 = vec4((_3805.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3805.w))).x, _5182, _5182, _5182);
+                        }
+                        else
+                        {
+                            _4952 = _3805;
+                        }
+                        highp vec2 _3859 = ((_4947 + ((_4941 - _1784) * _753)) * uSize) - vec2(0.5);
+                        highp vec2 _3861 = fract(_3859);
+                        highp vec2 _3863 = floor(_3859);
+                        highp vec4 _3876 = texture(uBackgroundTexture, (_3863 + vec2(0.5)) * _753);
+                        highp vec4 _3883 = texture(uBackgroundTexture, (_3863 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3890 = texture(uBackgroundTexture, (_3863 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3897 = texture(uBackgroundTexture, (_3863 + vec2(1.5)) * _753);
+                        highp vec4 _3902 = vec4(_3861.x);
+                        highp vec4 _3915 = mix(mix(_3876, _3883, _3902), mix(_3890, _3897, _3902), vec4(_3861.y));
+                        highp vec4 _4953 = vec4(0.0);
+                        if (_3698)
+                        {
+                            _4953 = vec4(_5182, _5182, (_3915.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3915.w))).z, _5182);
+                        }
+                        else
+                        {
+                            _4953 = _3915;
+                        }
+                        _5004 = vec4(_4952.x, _4949.y, _4953.z, _4949.w);
+                    }
+                    _5002 = _5004;
+                }
+                _5001 = _5002;
+            }
+            _5000 = _5001;
+        }
+        highp vec4 _5039 = vec4(0.0);
+        if (_5000.w > 0.001000000047497451305389404296875)
+        {
+            highp vec3 _1839 = _5000.xyz / vec3(_5000.w);
+            highp vec4 _4771 = _5000;
+            _4771.x = _1839.x;
+            _4771.y = _1839.y;
+            _4771.z = _1839.z;
+            _5039 = _4771;
+        }
+        else
+        {
+            _5039 = _5000;
+        }
+        highp vec4 _5080 = vec4(0.0);
+        if (_1407)
+        {
+            highp vec2 _1856 = _758 + _4912;
+            highp vec2 _1876 = _758 - ((_2726 / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05))) * max(0.0, (4.0 * _901) - _888));
+            highp vec3 _5035 = vec3(0.0);
+            do
+            {
+                highp vec2 _3999 = floor(_1876);
+                highp float _4001 = _3999.y;
+                highp float _4006 = _4001 - mod(_4001 + 1.0, 2.0);
+                highp float _4015 = _3999.x;
+                highp vec4 _4272 = texture(uBackgroundTexture, (vec2(_4015, _4006) + vec2(0.5)) * _753);
+                highp float _4274 = _4272.w;
+                highp vec3 _5006 = vec3(0.0);
+                if (_4274 > 0.001000000047497451305389404296875)
+                {
+                    _5006 = _4272.xyz / vec3(_4274);
+                }
+                else
+                {
+                    _5006 = _4272.xyz;
+                }
+                highp vec4 _4300 = texture(uBackgroundTexture, (vec2(_4015, _4006 + 2.0) + vec2(0.5)) * _753);
+                highp float _4302 = _4300.w;
+                highp vec3 _5007 = vec3(0.0);
+                if (_4302 > 0.001000000047497451305389404296875)
+                {
+                    _5007 = _4300.xyz / vec3(_4302);
+                }
+                else
+                {
+                    _5007 = _4300.xyz;
+                }
+                highp vec3 _4029 = mix(_5006, _5007, vec3(clamp((_1876.y - (_4006 + 0.5)) * 0.5, 0.0, 1.0)));
+                if (uFrost.x >= 1.0)
+                {
+                    _5035 = _4029;
+                    break;
+                }
+                highp float _4038 = max(uFrost.z, 0.300000011920928955078125);
+                highp vec2 _4040 = floor(_1856);
+                highp float _4042 = _4040.y;
+                highp float _4046 = _4042 - mod(_4042, 2.0);
+                highp float _4051 = 1.0 / ((2.0 * _4038) * _4038);
+                highp float _3966[9] = float[](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+                for (int _5008 = 0; _5008 < 9; )
+                {
+                    highp float _4066 = ((_4040.x + float(_5008 - 4)) + 0.5) - _1856.x;
+                    _3966[_5008] = exp(((-_4066) * _4066) * _4051);
+                    _5008++;
+                    continue;
+                }
+                highp float _4082 = uFrost.w - 1.0;
+                highp vec3 _5021 = vec3(0.0);
+                highp float _5023 = 0.0;
+                if (uFrost.z <= 0.300000011920928955078125)
+                {
+                    highp vec3 _5022 = vec3(0.0);
+                    highp float _5024 = 0.0;
+                    _5024 = 0.0;
+                    _5022 = vec3(0.0);
+                    highp vec3 _5032 = vec3(0.0);
+                    highp float _5034 = 0.0;
+                    for (int _5020 = 0; _5020 <= 1; _5024 = _5034, _5022 = _5032, _5020++)
+                    {
+                        highp float _4096 = _4046 + (2.0 * float(_5020));
+                        highp float _4101 = (_4096 + 0.5) - _1856.y;
+                        highp float _4108 = exp(((-_4101) * _4101) * _4051);
+                        _5034 = _5024;
+                        _5032 = _5022;
+                        highp vec3 _4140 = vec3(0.0);
+                        highp float _4143 = 0.0;
+                        for (int _5027 = 3; _5027 <= 5; _5034 = _4143, _5032 = _4140, _5027++)
+                        {
+                            highp vec4 _4328 = texture(uBackgroundTexture, (vec2(_4040.x + float(_5027 - 4), _4096) + vec2(0.5)) * _753);
+                            highp float _4330 = _4328.w;
+                            highp vec3 _5029 = vec3(0.0);
+                            if (_4330 > 0.001000000047497451305389404296875)
+                            {
+                                _5029 = _4328.xyz / vec3(_4330);
+                            }
+                            else
+                            {
+                                _5029 = _4328.xyz;
+                            }
+                            highp float _4135 = (_4108 * _3966[_5027]) * (1.0 + (_4082 * dot(_5029, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))));
+                            _4140 = _5032 + (_5029 * _4135);
+                            _4143 = _5034 + _4135;
+                        }
+                    }
+                    _5023 = _5024;
+                    _5021 = _5022;
+                }
+                else
+                {
+                    highp vec3 _5016 = vec3(0.0);
+                    highp float _5019 = 0.0;
+                    _5019 = 0.0;
+                    _5016 = vec3(0.0);
+                    highp vec3 _5015 = vec3(0.0);
+                    highp float _5018 = 0.0;
+                    for (int _5009 = -2; _5009 <= 2; _5009++, _5019 = _5018, _5016 = _5015)
+                    {
+                        highp float _4162 = _4046 + (2.0 * float(_5009));
+                        highp float _4167 = (_4162 + 0.5) - _1856.y;
+                        highp float _4174 = exp(((-_4167) * _4167) * _4051);
+                        _5018 = _5019;
+                        _5015 = _5016;
+                        highp vec3 _4206 = vec3(0.0);
+                        highp float _4209 = 0.0;
+                        for (int _5010 = 0; _5010 < 9; _5018 = _4209, _5015 = _4206, _5010++)
+                        {
+                            highp vec4 _4356 = texture(uBackgroundTexture, (vec2(_4040.x + float(_5010 - 4), _4162) + vec2(0.5)) * _753);
+                            highp float _4358 = _4356.w;
+                            highp vec3 _5012 = vec3(0.0);
+                            if (_4358 > 0.001000000047497451305389404296875)
+                            {
+                                _5012 = _4356.xyz / vec3(_4358);
+                            }
+                            else
+                            {
+                                _5012 = _4356.xyz;
+                            }
+                            highp float _4201 = (_4174 * _3966[_5010]) * (1.0 + (_4082 * dot(_5012, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))));
+                            _4206 = _5015 + (_5012 * _4201);
+                            _4209 = _5018 + _4201;
+                        }
+                    }
+                    _5023 = _5019;
+                    _5021 = _5016;
+                }
+                highp vec3 _4223 = _5021 / vec3(max(_5023, 9.9999997473787516355514526367188e-06));
+                highp vec3 _5026 = vec3(0.0);
+                if (uFrost.y > 0.0)
+                {
+                    _5026 = max(_4223, _4029 - vec3(uFrost.y));
+                }
+                else
+                {
+                    highp vec3 _5025 = vec3(0.0);
+                    if (uFrost.y < 0.0)
+                    {
+                        _5025 = min(_4223, _4029 - vec3(uFrost.y));
+                    }
+                    else
+                    {
+                        _5025 = _4223;
+                    }
+                    _5026 = _5025;
+                }
+                _5035 = mix(_5026, _4029, vec3(clamp(uFrost.x, 0.0, 1.0)));
+                break;
+            } while(false);
+            _5080 = vec4(mix(_5035, _5039.xyz, vec3(_4926)), step(0.001000000047497451305389404296875, _5039.w));
+        }
+        else
+        {
+            _5080 = _5039;
+        }
+        highp vec3 _4385 = vec3(0.0);
+        highp vec3 _4387 = vec3(0.0);
+        highp float _1905 = 1.0 - _4926;
+        highp vec4 _5081 = vec4(0.0);
+        do
+        {
+            _4385 = _5080.xyz;
+            _4387 = uGlassColor.xyz;
+            highp vec3 _4390 = vec3(uGlassColor.w * _1905);
+            highp vec3 _4391 = mix(_4385, _4387, _4390);
+            if (uBodyMode > 0.5)
+            {
+                _5081 = vec4(_4391, _5182);
+                break;
+            }
+            _5081 = vec4(mix(_4391, mix(_4385, clamp(_4387 + vec3(dot(_4385, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)) - dot(_4387, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))), vec3(0.0), vec3(1.0)), _4390), vec3(clamp((max(max(uGlassColor.x, uGlassColor.y), uGlassColor.z) - min(min(uGlassColor.x, uGlassColor.y), uGlassColor.z)) * 8.0, 0.0, 1.0))), _5182);
+            break;
+        } while(false);
+        highp float _1922 = dot(_4385, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
+        highp float _1926 = mix(1.2000000476837158203125, 0.800000011920928955078125, _1922);
+        highp vec3 _4474 = clamp(mix(vec3(dot(_5081.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))), _5081.xyz, vec3(mix(uLightConfig.z * _1926, 1.0, _4926))), vec3(0.0), vec3(1.0));
+        highp vec4 _4820 = vec4(0.0);
+        _4820.x = _4474.x;
+        _4820.y = _4474.y;
+        _4820.z = _4474.z;
+        bool _1950 = false;
+        if (_818)
+        {
+            _1950 = uFrost.x <= 0.0;
+        }
+        else
+        {
+            _1950 = _818;
+        }
+        highp vec4 _5088 = vec4(0.0);
+        if (_1950)
+        {
+            highp float _1956 = _772.y;
+            highp float _1967 = (smoothstep(0.039999999105930328369140625, 0.1599999964237213134765625, _1956) * (1.0 - smoothstep(0.2199999988079071044921875, 0.519999980926513671875, _1956))) * smoothstep(1.5, 3.5, _909);
+            highp vec4 _5087 = vec4(0.0);
+            if (uGeometrySize.y < _913)
+            {
+                highp vec3 _1999 = clamp(_4820.xyz + vec3((((0.104999996721744537353515625 * (1.0 - (0.449999988079071044921875 * _1967))) * clamp(uRimConfig.y, 0.0, 1.0)) * (1.0 - clamp(_1922, 0.0, 1.0))) * _1905), vec3(0.0), vec3(1.0));
+                highp vec4 _4828 = vec4(0.0);
+                _4828.x = _1999.x;
+                _4828.y = _1999.y;
+                _4828.z = _1999.z;
+                _5087 = _4828;
+            }
+            else
+            {
+                _5087 = _4820;
+            }
+            highp vec3 _2021 = max(_5087.xyz - vec3(((0.02500000037252902984619140625 * _1967) * clamp(_1922, 0.0, 1.0)) * _1905), vec3(0.0));
+            highp vec4 _4834 = vec4(0.0);
+            _4834.x = _2021.x;
+            _4834.y = _2021.y;
+            _4834.z = _2021.z;
+            _5088 = _4834;
+        }
+        else
+        {
+            _5088 = _4820;
+        }
+        highp vec3 _2045 = mix(_5088.xyz, _4387, vec3((((uGlassColor.w * 0.119999997317790985107421875) * (_1926 - 1.0)) * (1.0 - uBodyMode)) * _1905));
+        highp vec4 _4840 = vec4(0.0);
+        _4840.x = _2045.x;
+        _4840.y = _2045.y;
+        _4840.z = _2045.z;
+        highp vec3 _2074 = mix(_4840.xyz, vec3(1.0), vec3((clamp(uWhiten, 0.0, 1.0) * mix(1.0, smoothstep(0.4000000059604644775390625, 0.800000011920928955078125, dot(_4840.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))), uWhitenGated)) * _1905));
+        highp vec4 _4846 = vec4(0.0);
+        _4846.x = _2074.x;
+        _4846.y = _2074.y;
+        _4846.z = _2074.z;
+        highp vec4 _5094 = vec4(0.0);
+        if (uBodyShade > 0.0)
+        {
+            highp float _2089 = dot(_4846.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
+            highp vec3 _2098 = _4846.xyz * (1.0 - ((uBodyShade * _2089) * _2089));
+            highp vec4 _4852 = vec4(0.0);
+            _4852.x = _2098.x;
+            _4852.y = _2098.y;
+            _4852.z = _2098.z;
+            _5094 = _4852;
+        }
+        else
+        {
+            _5094 = _4846;
+        }
+        highp float _2116 = clamp((40.0 * _901) / max(uOpticalProps.z, 1.0), 1.0, 4.0);
+        bool _2123 = uOpticalProps.z < 0.00999999977648258209228515625;
+        highp float _5090 = 0.0;
+        if (_2123)
+        {
+            _5090 = 0.0;
+        }
+        else
+        {
+            _5090 = 1.0 - smoothstep(0.0, mix(0.800000011920928955078125, 0.5, 1.0 / _2116), _2737);
+        }
+        highp float _2136 = clamp(1.0 - _2737, 0.0, 1.0);
+        highp float _5091 = 0.0;
+        if (_2123)
+        {
+            _5091 = 0.0;
+        }
+        else
+        {
+            _5091 = sqrt(max(0.0, 1.0 - (_2136 * _2136)));
+        }
+        highp vec2 _2162 = _2726 / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05));
+        highp float _2167 = dot(_2162, uLightDirection);
+        highp vec3 _2188 = _5094.xyz * max(0.0, 1.0 - ((sqrt(1.0 - _5091) * uEdgeConfig.w) * mix(1.39999997615814208984375, 0.60000002384185791015625, (_2167 * 0.5) + 0.5)));
+        highp vec4 _4858 = vec4(0.0);
+        _4858.x = _2188.x;
+        _4858.y = _2188.y;
+        _4858.z = _2188.z;
+        bool _2196 = _5090 > 0.00999999977648258209228515625;
+        bool _2204 = false;
+        if (_2196)
+        {
+            _2204 = (uLightConfig.x > 0.0) || (uLightConfig.y > 0.0);
+        }
+        else
+        {
+            _2204 = _2196;
+        }
+        highp vec4 _5104 = vec4(0.0);
+        if (_2204)
+        {
+            highp float _2231 = max(0.0, _2167) + (max(0.0, dot(_2162, -uLightDirection)) * 0.800000011920928955078125);
+            highp float _2251 = ((((((_2231 * sqrt(_2231)) * uLightConfig.x) * 3.0) + (uLightConfig.y * 0.5)) * _5090) * _2116) * 0.800000011920928955078125;
+            highp float _4496 = _1922 * 2.5;
+            highp float _4502 = max(max(_5080.x, _5080.y), _5080.z) * 2.5;
+            highp vec3 _2268 = mix(_4858.xyz, mix(vec3(1.0), (_4385 / vec3(max(_1922, 0.001000000047497451305389404296875))) * 1.0, vec3((_4496 / (1.0 + _4496)) * (_4502 / (1.0 + _4502)))), vec3(_2251 / (1.0 + _2251)));
+            highp vec4 _4867 = vec4(0.0);
+            _4867.x = _2268.x;
+            _4867.y = _2268.y;
+            _4867.z = _2268.z;
+            _5104 = _4867;
+        }
+        else
+        {
+            _5104 = _4858;
+        }
+        highp float _2280 = max(uLightConfig.x, uRimConfig.y * 0.3499999940395355224609375);
+        highp vec4 _5105 = vec4(0.0);
+        if ((_2196 && (uTouchIntensity > 0.001000000047497451305389404296875)) && (_2280 > 0.001000000047497451305389404296875))
+        {
+            highp vec2 _2296 = _fragCoord - uTouchPosition;
+            highp float _2299 = length(_2296);
+            highp float _2316 = smoothstep(max(70.0 * max(1.0, uEdgeConfig.z * 3.0), uSize.y * 1.5), 0.0, _2299);
+            highp vec4 _5106 = vec4(0.0);
+            if ((_2316 > 0.001000000047497451305389404296875) && (_2299 > 1.0))
+            {
+                highp float _2342 = max(0.0, dot(_2162, _2296 / vec2(_2299)));
+                highp float _2346 = _2342 * _2342;
+                highp float _2361 = (((((_2346 * _2346) * _2346) * _2316) * uTouchIntensity) * _2280) * 2.5;
+                highp float _4544 = _1922 * 2.5;
+                highp float _4550 = max(max(_5080.x, _5080.y), _5080.z) * 2.5;
+                highp vec3 _2380 = mix(_5104.xyz, mix(vec3(1.0), (_4385 / vec3(max(_1922, 0.001000000047497451305389404296875))) * 1.0, vec3((_4544 / (1.0 + _4544)) * (_4550 / (1.0 + _4550)))), vec3((_2361 / (1.0 + _2361)) * _5090));
+                highp vec4 _4876 = vec4(0.0);
+                _4876.x = _2380.x;
+                _4876.y = _2380.y;
+                _4876.z = _2380.z;
+                _5106 = _4876;
+            }
+            else
+            {
+                _5106 = _5104;
+            }
+            _5105 = _5106;
+        }
+        else
+        {
+            _5105 = _5104;
+        }
+        highp float _2396 = 0.75 * _901;
+        highp float _2421 = ((((1.0 - _800) * _5090) * 0.119999997317790985107421875) * uEdgeConfig.y) + (((1.0 - smoothstep(uEdgeConfig.x - _2396, uEdgeConfig.x + _2396, _888)) * step(0.001000000047497451305389404296875, uEdgeConfig.x)) * 0.449999988079071044921875);
+        highp vec3 _2429 = clamp(_5105.xyz + vec3(_2421), vec3(0.0), vec3(1.0));
+        highp vec4 _4882 = vec4(0.0);
+        _4882.x = _2429.x;
+        _4882.y = _2429.y;
+        _4882.z = _2429.z;
+        bool _2438 = uRimConfig.y > 0.001000000047497451305389404296875;
+        bool _2446 = false;
+        if (_2438)
+        {
+            _2446 = _888 < (30.0 * _901);
+        }
+        else
+        {
+            _2446 = _2438;
+        }
+        highp vec4 _5127 = vec4(0.0);
+        if (_2446)
+        {
+            highp float _2455 = max(_2167, 0.0);
+            highp float _2459 = max(-_2167, 0.0);
+            highp float _2483 = ((((_1143 ? 0.839999973773956298828125 : 1.0) * _2455) * _2455) * _2455) + ((((_1143 ? 1.019999980926513671875 : 0.85000002384185791015625) * _2459) * _2459) * _2459);
+            bool _2492 = false;
+            if (_1143)
+            {
+                _2492 = abs(uLightDirection.x) > 0.20000000298023223876953125;
+            }
+            else
+            {
+                _2492 = _1143;
+            }
+            highp float _5111 = 0.0;
+            if (_2492)
+            {
+                highp float _2497 = _2162.y;
+                _5111 = max(_2483, (_2497 * _2497) * mix(0.680000007152557373046875, 0.519999980926513671875, step(0.5, _1922)));
+            }
+            else
+            {
+                _5111 = _2483;
+            }
+            highp float _2517 = max(0.0, _888 - (2.25 * _901)) / _901;
+            highp vec3 _2573 = clamp(_4882.xyz + vec3(((((uRimConfig.y * (_1143 ? 1.32000005245208740234375 : 1.0)) * _5111) * pow(1.0 - clamp(dot(_4882.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)), 0.0, 1.0), 0.300000011920928955078125)) * ((0.17499999701976776123046875 * exp(_2517 * (-0.666666686534881591796875))) + ((_1143 ? 0.054999999701976776123046875 : 0.0350000001490116119384765625) * exp(_2517 * (-0.125))))) * _1905), vec3(0.0), vec3(1.0));
+            highp vec4 _4890 = vec4(0.0);
+            _4890.x = _2573.x;
+            _4890.y = _2573.y;
+            _4890.z = _2573.z;
+            _5127 = _4890;
+        }
+        else
+        {
+            _5127 = _4882;
+        }
+        highp vec4 _5139 = vec4(0.0);
+        if (_4926 > 0.0)
+        {
+            highp float _2598 = smoothstep(0.3499999940395355224609375, 0.699999988079071044921875, _1922);
+            highp float _5123 = 0.0;
+            if (_1143)
+            {
+                _5123 = mix(uRimConfig.x, max(uRimConfig.x, uRimConfig.y * 1.14999997615814208984375) * 1.12000000476837158203125, _2598);
+            }
+            else
+            {
+                _5123 = uRimConfig.x;
+            }
+            highp float _5124 = 0.0;
+            if (_1143)
+            {
+                _5124 = mix(uRimConfig.z * 0.3499999940395355224609375, max(uRimConfig.z, 0.680000007152557373046875), _2598);
+            }
+            else
+            {
+                _5124 = uRimConfig.z;
+            }
+            highp vec3 _2653 = max(_5127.xyz - vec3(((_5123 * 0.31400001049041748046875) * mix(_5124, 1.0, pow(max(1.0 - (_2167 * _2167), 0.0), 1.75))) * _4926), vec3(0.0));
+            highp vec4 _4896 = vec4(0.0);
+            _4896.x = _2653.x;
+            _4896.y = _2653.y;
+            _4896.z = _2653.z;
+            _5139 = _4896;
+        }
+        else
+        {
+            _5139 = _5127;
+        }
+        highp vec4 _5140 = vec4(0.0);
+        highp float _5141 = 0.0;
+        if (uPlatformViewMode > 0.5)
+        {
+            highp float _2673 = clamp(_2421 * 3.0, 0.0, 1.0);
+            highp vec3 _2689 = mix(_5139.xyz, vec3(1.0), vec3((_2673 * (1.0 - _5080.w)) * 0.85000002384185791015625));
+            highp vec4 _4905 = vec4(0.0);
+            _4905.x = _2689.x;
+            _4905.y = _2689.y;
+            _4905.z = _2689.z;
+            _5141 = _779 * max(_5080.w, _2673);
+            _5140 = _4905;
+        }
+        else
+        {
+            _5141 = _779;
+            _5140 = _5139;
+        }
+        fragColor = vec4(_5140.xyz * _5141, _5141);
+    }
+}
+
+`;
+
+const SCENE_FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform float uTime;
+in highp vec2 _fragCoord;
+layout(location = 0) out highp vec4 fragColor;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+
+void main() {
+  vec2 uv = _fragCoord / uSize;
+  float ax = uv.x, ay = uv.y;
+
+  vec3 col = mix(vec3(0.030, 0.033, 0.052), vec3(0.115, 0.100, 0.165), smoothstep(0.0, 0.55, ay));
+
+  /* fondo a tutto schermo: la copertina sfocata, come nell'app */
+  vec2 bgc = (_fragCoord - vec2(0.58 * uSize.x, 0.30 * uSize.x)) / (0.95 * uSize.x);
+  float bgr = length(bgc);
+  float bgr2 = sin(bgr * 9.0 - uTime * 0.0005);
+  vec3 bgArt = mix(vec3(0.07, 0.36, 0.50), vec3(0.82, 0.40, 0.12), 0.5 + 0.5 * bgr2);
+  col = mix(col, bgArt * 0.55, smoothstep(0.95, 0.10, bgr) * 0.85);
+
+  /* fascia cromatica in basso: è la tinta che il vetro deve raccogliere */
+  float band = smoothstep(0.56, 0.98, ay);
+  vec3 tint = mix(vec3(0.82, 0.18, 0.34), vec3(0.22, 0.18, 0.88), smoothstep(0.0, 1.0, ax));
+  tint = mix(tint, vec3(0.10, 0.62, 0.72), smoothstep(0.52, 1.0, ax) * 0.45);
+  col = mix(col, tint * 0.88, band * 0.86);
+
+  /* geometria in pixel: in uv copertina e vinile verrebbero ovali */
+  float S = uSize.x;
+
+  /* vinile */
+  vec2 dcen = vec2(0.72 * S, 0.30 * S);
+  float dr = length(_fragCoord - dcen) / S;
+  if (dr < 0.33) {
+    float groove = 0.5 + 0.5 * sin(dr * 1800.0);
+    col = mix(col, vec3(0.075, 0.072, 0.085) + 0.05 * groove, smoothstep(0.33, 0.315, dr));
+  }
+  if (dr < 0.072) col = mix(col, vec3(0.62, 0.16, 0.10), smoothstep(0.072, 0.066, dr));
+
+  /* copertina quadrata */
+  vec2 a0 = vec2(0.055 * S, 0.06 * S);
+  float side = 0.40 * S;
+  vec2 cp = (_fragCoord - a0) / side;
+  if (cp.x > 0.0 && cp.y > 0.0 && cp.x < 1.0 && cp.y < 1.0) {
+    vec2 c = (cp - 0.5) * 2.0;
+    float r = length(c);
+    float ring = sin(r * 26.0 - uTime * 0.0012);
+    vec3 art = mix(vec3(0.10, 0.62, 0.68), vec3(0.98, 0.56, 0.14), 0.5 + 0.5 * ring);
+    art = mix(art, vec3(0.12, 0.10, 0.30), smoothstep(0.34, 0.06, r));
+    float rot = atan(c.y, c.x) + uTime * 0.0004;
+    art += 0.10 * vec3(0.7, 0.2, 0.9) * smoothstep(0.6, 1.0, sin(rot * 3.0));
+    col = art;
+  }
+
+  /* righe della lista */
+  float listTop = 0.52;
+  if (ay > listTop) {
+    float rowH = 0.062;
+    float row = floor((ay - listTop) / rowH);
+    float fy = fract((ay - listTop) / rowH);
+    if (row < 7.0) {
+      float sep = smoothstep(0.0, 0.02, fy) * (1.0 - smoothstep(0.98, 1.0, fy));
+      vec3 rowCol = mix(vec3(0.055, 0.055, 0.075), vec3(0.085, 0.080, 0.115), fract(row * 0.37));
+      col = mix(col, rowCol, sep * 0.55);
+      float tile = step(0.055, ax) * step(ax, 0.135);
+      vec3 hue = 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + row * 1.7);
+      col = mix(col, hue * 0.78 * sep, tile);
+      float b1 = step(0.16, ax) * step(ax, 0.56) * step(0.28, fy) * step(fy, 0.44);
+      float b2 = step(0.16, ax) * step(ax, 0.40) * step(0.56, fy) * step(fy, 0.72);
+      col = mix(col, vec3(0.30, 0.30, 0.35), (b1 + b2) * 0.55 * sep);
+      float pin = smoothstep(0.34, 0.36, ax) * (1.0 - smoothstep(0.36, 0.38, ax));
+      col = mix(col, vec3(0.16, 0.16, 0.20), pin * sep);
+    }
+  }
+
+  /* luce che arriva da dietro il dock */
+  float glow = exp(-pow(length((uv - vec2(0.86, 0.86)) * vec2(1.6, 2.2)), 2.0) * 3.0);
+  col += vec3(0.55, 0.30, 0.70) * glow * 0.30;
+
+  col += (hash(_fragCoord) - 0.5) * 0.012;
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+const VS_GLASS = `#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform vec4 uRect;
+out highp vec2 _fragCoord;
+void main() {
+  vec2 c = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1));
+  vec2 px = uRect.xy + c * uRect.zw;
+  _fragCoord = px;
+  gl_Position = vec4(px.x / uSize.x * 2.0 - 1.0, 1.0 - px.y / uSize.y * 2.0, 0.0, 1.0);
+}`;
+
+/* la geometry pass scrive in una texture letta a v = y/altezza, quindi la
+   riga t della texture deve contenere il contenuto di y = t: il quad va
+   disegnato specchiato rispetto alla glass pass. */
+const VS_GEOM = `#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform vec4 uRect;
+out highp vec2 _fragCoord;
+void main() {
+  vec2 c = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1));
+  vec2 px = uRect.xy + c * uRect.zw;
+  _fragCoord = px;
+  gl_Position = vec4(px.x / uSize.x * 2.0 - 1.0, px.y / uSize.y * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const COPY_FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform sampler2D uSrc;
+in highp vec2 _fragCoord;
+layout(location = 0) out highp vec4 fragColor;
+void main() {
+  fragColor = texture(uSrc, vec2(_fragCoord.x, _fragCoord.y) / uSize);
+}`;
+
+/* geometry pass: scrive esattamente ciò che liquid_glass_render legge.
+   xy = normale*0.5+0.5, z = clamp(-sd/thickness), w = copertura. */
+const GEOM_LOCAL_FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform vec4 uCap;
+uniform float uCapR;
+uniform float uRadius;
+uniform float uThickness;
+uniform float uEdgeAA;
+uniform float uKind;
+in highp vec2 _fragCoord;
+layout(location = 0) out highp vec4 fragColor;
+
+float sdRR(vec2 p, vec2 h, float r) {
+  vec2 q = abs(p) - h + vec2(r);
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float sdCap(vec2 p) {
+  vec2 pa = p - uCap.xy;
+  vec2 ba = uCap.zw - uCap.xy;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return length(pa - ba * h) - uCapR;
+}
+/* p è relativo al centro: uCap invece è in px assoluti, quindi si riporta */
+float field(vec2 p) {
+  return uKind > 0.5 ? sdCap(p + uSize * 0.5) : sdRR(p, uSize * 0.5 - vec2(1.0), uRadius);
+}
+
+void main() {
+  vec2 pc = _fragCoord - uSize * 0.5;
+  float d = field(pc);
+  vec2 g = vec2(field(pc + vec2(1.0, 0.0)) - d, field(pc + vec2(0.0, 1.0)) - d);
+  vec2 nxy = normalize(g + vec2(1e-5));
+  float hn = clamp((uThickness + d) / max(uThickness, 1e-3), 0.0, 1.0);
+  vec3 n = normalize(vec3(nxy * hn, sqrt(max(0.0, 1.0 - hn * hn))));
+  float cov = smoothstep(uEdgeAA * 0.5, -uEdgeAA * 0.5, d);
+  /* la texture è clampata: sull'ultimo texel la coverage resta a metà e il
+     rim disegna un filo rettangolare sul bordo del widget */
+  if (_fragCoord.x < 1.0 || _fragCoord.y < 1.0 ||
+      _fragCoord.x > uSize.x - 1.0 || _fragCoord.y > uSize.y - 1.0) cov = 0.0;
+  float h = uThickness > 0.0 ? clamp(clamp(-d, 0.0, uThickness) / uThickness, 0.0, 1.0) : 0.0;
+  fragColor = vec4(clamp(n.xy * 0.5 + 0.5, 0.0, 1.0), h, cov);
+}`;
+
+/* ---------------------------------------------------------------- gl init */
+const can = document.getElementById('gl');
+const gl = can.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+let W = 2, H = 2, CSSW = 2, CSSH = 2;
+const errors = [];
+
+function shader(type, src, tag) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    errors.push(tag + ': ' + (gl.getShaderInfoLog(s) || '').slice(0, 400));
+    return null;
+  }
+  return s;
+}
+function build(vs, fs, tag) {
+  const v = shader(gl.VERTEX_SHADER, vs, tag + '.vert');
+  const f = shader(gl.FRAGMENT_SHADER, fs, tag + '.frag');
+  if (!v || !f) return null;
+  const p = gl.createProgram();
+  gl.attachShader(p, v);
+  gl.attachShader(p, f);
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    errors.push(tag + ': ' + (gl.getProgramInfoLog(p) || '').slice(0, 400));
+    return null;
+  }
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) {
+    const info = gl.getActiveUniform(p, i);
+    u[info.name] = gl.getUniformLocation(p, info.name);
+  }
+  return { p, u };
+}
+
+const sceneProg = build(VS_GEOM, SCENE_FRAG, 'scene');
+const geomProg = build(VS_GEOM, GEOM_LOCAL_FRAG, 'geom');
+const glassProg = build(VS_GLASS, RENDER_FRAG, 'liquid_glass_render');
+const copyProg = build(VS_GLASS, COPY_FRAG, 'copy');
+const vao = gl.createVertexArray();
+
+const sceneTex = gl.createTexture();
+const sceneFbo = gl.createFramebuffer();
+
+function allocTex(tex) {
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+function sizeTex(tex, w, h) {
+  allocTex(tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+}
+
+const geomTex = { bar: gl.createTexture(), sheet: gl.createTexture(), lens: gl.createTexture() };
+const geomFbo = gl.createFramebuffer();
+const outTex = gl.createTexture();
+const outFbo = gl.createFramebuffer();
+const geomSize = { bar: [0, 0], sheet: [0, 0], lens: [0, 0] };
+
+function setGeomSize(key, w, h) {
+  w = Math.max(2, Math.round(w * DPR));
+  h = Math.max(2, Math.round(h * DPR));
+  if (geomSize[key][0] === w && geomSize[key][1] === h) return;
+  geomSize[key] = [w, h];
+  sizeTex(geomTex[key], w, h);
+}
+
+function resize() {
+  CSSW = window.innerWidth;
+  CSSH = window.innerHeight;
+  W = Math.round(CSSW * DPR);
+  H = Math.round(CSSH * DPR);
+  can.width = W;
+  can.height = H;
+  sizeTex(sceneTex, W, H);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sceneTex, 0);
+  sizeTex(outTex, W, H);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, outFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, outTex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  for (const k of Object.keys(geomSize)) geomSize[k] = [0, 0];
+}
+
+/* ------------------------------------------------------------------ layout */
+const el = {
+  sheet: document.getElementById('sheet'),
+  dock: document.getElementById('dock'),
+  hint: document.getElementById('hint'),
+  tog: document.getElementById('tog'),
+  tabs: [...document.querySelectorAll('.tab')]
+};
+
+/* costanti dal package / dalla app: platter e molle */
+const K_PLATTER_STRETCH = 0.0108;
+const K_PLATTER_RESISTANCE = 0.0004;
+
+/* durata in secondi + bounce (0 = critica), come le molle del package:
+   prima usavo k=520 e damp=0.85 → zeta 0.02, cioè un pendolo. */
+class Spring {
+  constructor(duration, bounce = 0, eps = 0.001) {
+    const zeta = Math.max(0.05, Math.min(1, 1 - bounce));
+    const w = (2 * Math.PI) / Math.max(0.05, duration);
+    this.k = w * w;
+    this.damp = 2 * zeta * w;
+    this.eps = eps;
+    this.value = 0; this.target = 0; this.velocity = 0;
+  }
+  snap(v) { this.value = this.target = v; this.velocity = 0; return this; }
+  advance(dt) {
+    const steps = Math.max(1, Math.ceil(dt / 0.004));
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      const a = this.k * (this.target - this.value) - this.damp * this.velocity;
+      this.velocity += a * h;
+      this.value += this.velocity * h;
+    }
+    return true;
+  }
+}
+
+/* centro della capsula in px CSS: è l'unico stato del jiggle */
+const lensX = new Spring(0.32, 0.37).snap(0);
+const pressure = new Spring(0.20, 0.0).snap(0);
+const sheetP = new Spring(0.36, 0.40).snap(1);
+const sway = new Spring(0.32, 0.37).snap(0);
+
+const state = {
+  tab: 0,
+  dragging: false,
+  dragX: 0,
+  dragStart: 0,
+  overdrag: 0,
+  velocity: 0,
+  lastX: 0,
+  lastT: 0,
+  flingVel: 0,
+  sheetDragging: false,
+  sheetStartY: 0,
+  sheetFrom: 1,
+  touch: [0, 0],
+  light: false
+};
+
+let layout = { dock: [0, 0, 0, 0], sheet: [0, 0, 0, 0], lens: [0, 0, 0, 0], tabW: 1 };
+let inited = false;
+
+function computeLayout() {
+  const pad = 12;
+  const dockH = 62;
+  const dockW = Math.min(CSSW - pad * 2, 372);
+  const dockX = (CSSW - dockW) / 2;
+  const dockY = CSSH - pad - dockH - 10;
+
+  const tabW = dockW / 4;
+  const p = Math.max(0, Math.min(1, sheetP.value));
+  const miniH = 62;
+  const miniW = Math.min(dockW, CSSW - pad * 2);
+  const fullH = Math.max(miniH, Math.min(dockY - 28, CSSH - 32));
+  const h = miniH + (fullH - miniH) * (1 - p);
+  const w = miniW + (CSSW - pad * 2 - miniW) * (1 - p);
+  const x = (CSSW - w) / 2;
+  /* cresce verso l'alto dal dock: così non esce mai dallo schermo */
+  const y = dockY - 12 - h;
+
+  layout.dock = [dockX, dockY, dockW, dockH];
+  layout.sheet = [x, y, w, h];
+  layout.tabW = tabW;
+  if (!inited) { lensX.snap(tabCenter(0)); inited = true; }
+
+  /* la capsula può sbordare di 2px oltre il pill */
+  const lensWpx = tabW * 0.90 + pressure.value * 6;
+  const lo = dockX + lensWpx * 0.5 - 2;
+  const hi = dockX + dockW - lensWpx * 0.5 + 2;
+  const center = Math.max(lo, Math.min(hi, lensX.value + sway.value));
+  layout.lens = [center - lensWpx / 2, dockY + 1, lensWpx, dockH - 2];
+  layout.center = center;
+}
+
+function applyDom() {
+  const [dx, dy, dw, dh] = layout.dock;
+  el.dock.style.left = dx + 'px';
+  el.dock.style.top = dy + 'px';
+  el.dock.style.width = dw + 'px';
+  el.dock.style.height = dh + 'px';
+  el.dock.style.borderRadius = dh / 2 + 'px';
+
+  const [sx, sy, sw, sh] = layout.sheet;
+  el.sheet.style.left = sx + 'px';
+  el.sheet.style.top = sy + 'px';
+  el.sheet.style.width = sw + 'px';
+  el.sheet.style.height = sh + 'px';
+  el.sheet.style.borderRadius = (18 + (1 - sheetP.value) * 10) + 'px';
+  el.sheet.style.alignItems = 'flex-start';
+  el.sheet.style.paddingTop = '10px';
+}
+
+/* --------------------------------------------------------------------- gl */
+function drawScene(t) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(sceneProg.p);
+  gl.uniform2f(sceneProg.u.uSize, W, H);
+  gl.uniform4f(sceneProg.u.uRect, 0, 0, W, H);
+  gl.uniform1f(sceneProg.u.uTime, t);
+  gl.bindVertexArray(vao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function drawGeom(key, rect, opt) {
+  const w = rect[2] * DPR;
+  const h = rect[3] * DPR;
+  setGeomSize(key, rect[2], rect[3]);
+  const [gw, gh] = geomSize[key];
+  gl.bindFramebuffer(gl.FRAMEBUFFER, geomFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, geomTex[key], 0);
+  gl.viewport(0, 0, gw, gh);
+  gl.useProgram(geomProg.p);
+  gl.uniform2f(geomProg.u.uSize, gw, gh);
+  gl.uniform4f(geomProg.u.uRect, 0, 0, gw, gh);
+  gl.uniform1f(geomProg.u.uKind, opt.kind || 0);
+  gl.uniform1f(geomProg.u.uRadius, (opt.radius || 0) * DPR);
+  gl.uniform1f(geomProg.u.uThickness, Math.max(2, opt.thickness * DPR));
+  gl.uniform1f(geomProg.u.uEdgeAA, Math.max(1, DPR));
+  gl.uniform4f(geomProg.u.uCap, 0, 0, 0, 0);
+  gl.uniform1f(geomProg.u.uCapR, 0);
+  if (opt.kind === 1) {
+    const r = opt.capR * DPR;
+    gl.uniform4f(geomProg.u.uCap, r, h / 2, gw - r, h / 2);
+    gl.uniform1f(geomProg.u.uCapR, r);
+  }
+  gl.bindVertexArray(vao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function drawGlass(rect, key, opt) {
+  const d = state.light ? 0 : 1;
+  const P = glassProg, u = P.u;
+  gl.useProgram(P.p);
+  gl.viewport(0, 0, W, H);
+  gl.uniform2f(u.uSize, W, H);
+  gl.uniform4f(u.uRect, rect[0] * DPR, rect[1] * DPR, rect[2] * DPR, rect[3] * DPR);
+
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+  gl.uniform1i(u.uBackgroundTexture, 0);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, geomTex[key]);
+  gl.uniform1i(u.uGeometryTexture, 1);
+
+  gl.uniform4f(u.uBackgroundFallback, 0, 0, 0, 0);
+  gl.uniform2f(u.uCaptureOffset, 0, 0);
+  gl.uniform2f(u.uGeometryOffset, rect[0] * DPR, rect[1] * DPR);
+  gl.uniform2f(u.uGeometrySize, geomSize[key][0], geomSize[key][1]);
+
+  /* z <= 0.3 sceglie il ramo 6-tap della shader XAPK: il 45-tap (z>0.3)
+     costa troppo per un canvas grande. */
+  /* valori di LiquidGlassSettings (package): frostOpacity, frostClamp,
+     sigma in px, blurWeight. blur 5 = il pre-blur del layer, qui lo fa il
+     ghost blur della shader. */
+  gl.uniform4f(u.uFrost, opt.frost, 0.0, 5.0 * DPR, 1.0);
+  /* refractiveIndex 1.2, chromaticAberration .01, thickness 20 px logici,
+     refractScale 1 (il displacement è già in px fisici) */
+  gl.uniform4f(u.uOpticalProps, 1.2, 0.01, 20.0 * DPR, 1.0);
+  gl.uniform1f(u.uLensModel, opt.lens ? 1 : 0);
+  /* ambientRim 0, fresnelStrength 1, dprScale = DPR/3 */
+  gl.uniform4f(u.uEdgeConfig, 0.0, 1.0, DPR / 3.0, 0.0);
+  /* iOS 27 hairline spento: di default è 0,0,0 */
+  gl.uniform3f(u.uRimConfig, 0.0, 0.0, 0.0);
+  /* lightIntensity .5, ambientStrength 0, saturation 1.5 */
+  gl.uniform3f(u.uLightConfig, 0.5, 0.0, 1.5);
+  /* tinta del vetro: in scuro un grigio freddo (barra dark), in chiaro bianco */
+  gl.uniform4f(u.uGlassColor, d ? 0.13 : 1.0, d ? 0.14 : 1.0, d ? 0.18 : 1.0, d ? 0.24 : 0.10);
+  gl.uniform1f(u.uBodyMode, 0);
+  gl.uniform1f(u.uWhiten, 0.0);
+  gl.uniform1f(u.uWhitenGated, 1);
+  gl.uniform1f(u.uBodyShade, 0.0);
+  gl.uniform2f(u.uLightDirection, 0.0, -1.0);
+  gl.uniform1f(u.uTouchIntensity, opt.touch || 0);
+  gl.uniform2f(u.uTouchPosition, state.touch[0] * DPR, state.touch[1] * DPR);
+  gl.uniform1f(u.uPinchStrength, opt.pinch || 0);
+  gl.uniform1f(u.uPlatformViewMode, 0);
+
+  gl.bindVertexArray(vao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+/* ------------------------------------------------------------------ anim */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+  last = now;
+
+  lensX.advance(dt);
+  pressure.advance(dt);
+  sheetP.advance(dt);
+  sway.advance(dt);
+
+  computeLayout();
+  applyDom();
+
+  const d = layout.dock;
+  const s = layout.sheet;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, outFbo);
+  gl.viewport(0, 0, W, H);
+  gl.clearColor(0.02, 0.02, 0.03, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+
+  drawScene(now);
+
+  /* la scena è catturata specchiata nella texture: qui si rimette a posto */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, outFbo);
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(copyProg.p);
+  gl.uniform2f(copyProg.u.uSize, W, H);
+  gl.uniform4f(copyProg.u.uRect, 0, 0, W, H);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+  gl.uniform1i(copyProg.u.uSrc, 0);
+  gl.bindVertexArray(vao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  drawGeom('sheet', s, { radius: 26, thickness: 20 });
+  drawGeom('bar', d, { radius: d[3] * 0.46, thickness: 20 });
+  drawGeom('lens', layout.lens, { kind: 1, capR: layout.lens[3] * 0.5, thickness: 20 });
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, outFbo);
+  gl.viewport(0, 0, W, H);
+  /* l'output della shader è premultiplied: senza blend sull'alpha 0
+     restavano buchi neri sul bordo del widget */
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const pinch = Math.max(0, Math.min(1, pressure.value));
+  drawGlass(s, 'sheet', { frost: 0.72, pinch: 0, touch: 0 });
+  drawGlass(d, 'bar', { frost: 0.72, pinch: pinch, touch: pinch });
+  drawGlass(layout.lens, 'lens', { frost: 0.40, lens: true, pinch: pinch, touch: pinch });
+
+  gl.disable(gl.BLEND);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, outFbo);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+/* il loop sta fuori: frame() può essere chiamata a mano (debug) senza
+   duplicare le requestAnimationFrame */
+function loop(now) {
+  frame(now);
+  requestAnimationFrame(loop);
+}
+
+/* ------------------------------------------------------------ interazione */
+function tabCenter(i) {
+  return layout.dock[0] + layout.tabW * (i + 0.5);
+}
+
+function selectTab(i) {
+  i = Math.max(0, Math.min(3, i));
+  if (i === state.tab) return;
+  state.tab = i;
+  el.tabs.forEach((b, k) => b.classList.toggle('on', k === i));
+  lensX.target = tabCenter(i);
+}
+
+function nearestTabTo(cx) {
+  let best = 0, bestD = 1e9;
+  for (let i = 0; i < 4; i++) {
+    const d = Math.abs(tabCenter(i) - cx);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
+/* resistenza del platter: oltre il primo/ultimo tab la capsula si tende */
+function rubber(v) {
+  return (v / (1 + v * K_PLATTER_RESISTANCE)) * 0.9;
+}
+
+el.dock.addEventListener('pointerdown', (e) => {
+  el.dock.setPointerCapture(e.pointerId);
+  state.dragging = true;
+  state.lastX = e.clientX / DPR;
+  state.lastT = performance.now();
+  state.velocity = 0;
+  pressure.target = e.pressure > 0 && e.pressure < 1 ? Math.max(0.4, e.pressure) : 0.75;
+  state.touch = [e.clientX / DPR - layout.lens[0], e.clientY / DPR - layout.dock[1]];
+  sway.target = 0;
+});
+
+el.dock.addEventListener('pointermove', (e) => {
+  if (!state.dragging) return;
+  const x = e.clientX / DPR;
+  const now = performance.now();
+  const dtd = Math.max(0.008, (now - state.lastT) / 1000);
+  state.velocity = (x - state.lastX) / dtd;
+  state.lastX = x;
+  state.lastT = now;
+
+  let want = x;
+  const lo = tabCenter(0), hi = tabCenter(3);
+  if (want < lo) want = lo - rubber(lo - want);
+  if (want > hi) want = hi + rubber(want - hi);
+
+  /* il tab cambia quando la capsula supera il centro del tab; il target
+     della molla resta il dito, altrimenti la capsula scatta */
+  selectTab(nearestTabTo(want));
+  lensX.target = want;
+
+  /* il platter si tende con la velocità: micro spostamento della sola geometria */
+  sway.target = Math.max(-6, Math.min(6, state.velocity * K_PLATTER_STRETCH));
+});
+
+function release() {
+  if (!state.dragging) return;
+  state.dragging = false;
+  /* si ferma sul tab sotto la capsula: un passo in più col fling sembrava
+     un salto a vuoto, il jiggle lo danno overdrag e molla */
+  selectTab(nearestTabTo(lensX.value));
+  lensX.target = tabCenter(state.tab);
+  pressure.target = 0;
+  sway.target = 0;
+  state.velocity = 0;
+}
+el.dock.addEventListener('pointerup', release);
+el.dock.addEventListener('pointercancel', release);
+
+el.tabs.forEach((b) => {
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    selectTab(Number(b.dataset.i));
+    lensX.target = tabCenter(state.tab);
+  });
+});
+
+el.sheet.addEventListener('pointerdown', (e) => {
+  el.sheet.setPointerCapture(e.pointerId);
+  state.sheetDragging = true;
+  state.sheetStartY = e.clientY / DPR;
+  state.sheetFrom = sheetP.value;
+  const d = layout.dock;
+  state.sheetTravel = Math.max(80, (Math.max(62, Math.min(d[1] - 28, CSSH - 32)) - 62));
+});
+
+el.sheet.addEventListener('pointermove', (e) => {
+  if (!state.sheetDragging) return;
+  const dy = e.clientY / DPR - state.sheetStartY;
+  /* 1:1 col dito: il pannello cresce quanto si trascina */
+  const v = Math.max(0, Math.min(1, state.sheetFrom + dy / state.sheetTravel));
+  sheetP.value = sheetP.target = v;
+  sheetP.velocity = 0;
+});
+
+el.sheet.addEventListener('pointerup', () => {
+  if (!state.sheetDragging) return;
+  state.sheetDragging = false;
+  sheetP.target = sheetP.value < 0.5 ? 0 : 1;
+});
+
+el.tog.addEventListener('click', () => {
+  state.light = !state.light;
+  el.tog.textContent = state.light ? 'scuro' : 'chiaro';
+  document.body.style.background = state.light ? '#eef0f6' : '#06060a';
+  document.body.style.color = state.light ? '#14161c' : '#eef0f6';
+  el.hint.style.color = state.light ? '#33363f' : '#cfd3e0';
+});
+
+/* ------------------------------------------------------------------- boot */
+resize();
+window.addEventListener('resize', resize);
+pressure.snap(0);
+lensX.snap(0);
+const start = performance.now();
+const probeFbo = gl.createFramebuffer();
+function probeTex(tex, pts) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, probeFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  const px = new Uint8Array(4);
+  const out = {};
+  for (const [k, x, y] of pts) {
+    gl.readPixels(Math.round(x), Math.round(y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    out[k] = px[0] + '/' + px[1] + '/' + px[2] + '/' + px[3];
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return out;
+}
+window.__lg = {
+  errors,
+  get ready() { return !!glassProg; },
+  frame,
+  resize,
+  state,
+  progs: { sceneProg, geomProg, glassProg },
+  tex: { sceneTex, geomTex },
+  geomSize,
+  probeTex,
+  probeOut(pts) { return probeTex(outTex, pts); },
+  layout: () => layout
+};
+requestAnimationFrame((t) => { last = t; loop(t); });
+</script>
+</body>
+</html>

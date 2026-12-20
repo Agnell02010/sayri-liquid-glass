@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass · port della patch Apple Music (Nich87)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05050a;
+    font-family: -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+
+  /* ---------- mini player / now playing ---------- */
+  #sheet { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 1;
+    overflow: hidden; touch-action: none; pointer-events: auto; cursor: grab;
+    display: flex; align-items: center; justify-content: center; }
+  #sheet.dragging { cursor: grabbing; }
+  #sheetArt { position: absolute; border-radius: 26px;
+    background: conic-gradient(from 210deg, #ff5b3a, #ff2f7a, #7a3cff, #1e9dff, #24e0b0, #ffcf3a, #ff5b3a);
+    box-shadow: 0 24px 80px rgba(0,0,0,.55); filter: saturate(1.15); }
+  #sheetArt::after { content: ""; position: absolute; inset: 38%;
+    border-radius: 50%; background: #0b0b12;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  #sheetMeta { position: absolute; text-align: center; color: #fff;
+    text-shadow: 0 1px 12px rgba(0,0,0,.5); }
+  #sheetTitle { font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
+  #sheetArtist { font-size: 13px; opacity: .62; margin-top: 4px; }
+  #sheetMini { position: absolute; display: flex; align-items: center; gap: 10px;
+    width: 100%; height: 100%; padding: 0 14px; color: #fff; }
+  #sheetMiniArt { width: 40px; height: 40px; border-radius: 10px; flex: 0 0 auto;
+    background: conic-gradient(from 210deg, #ff5b3a, #ff2f7a, #7a3cff, #1e9dff, #24e0b0, #ffcf3a, #ff5b3a); }
+  #sheetMiniText { flex: 1; min-width: 0; font-size: 13px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sheetMiniText span { display: block; font-weight: 450; opacity: .55; font-size: 11px; }
+  #sheetMiniBtn { width: 30px; height: 30px; border: 0; border-radius: 50%; padding: 0;
+    background: rgba(255,255,255,.16); color: #fff; font-size: 12px; cursor: pointer; }
+  #sheetGrabber { position: absolute; left: 50%; transform: translateX(-50%);
+    width: 36px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); }
+
+  /* ---------- bottom tab bar ---------- */
+  #dock { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2;
+    bottom: 22px; height: 64px; padding: 0 6px;
+    display: flex; align-items: stretch; gap: 0;
+    touch-action: none; pointer-events: auto; user-select: none; -webkit-user-select: none; }
+  #dock button { appearance: none; border: 0; background: none; padding: 0 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: rgba(255,255,255,.62); font: inherit; font-size: 10.5px; font-weight: 600;
+    letter-spacing: .01em; cursor: pointer; transition: color .18s ease; }
+  body.light #dock button { color: rgba(20,20,26,.55); }
+  #dock button.active { color: #ff375f; }
+  #dock button svg { width: 22px; height: 22px; }
+  #hint { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); top: 18px;
+    color: rgba(255,255,255,.4); font-size: 11.5px; letter-spacing: .02em; text-align: center; }
+  #hint b { color: rgba(255,255,255,.72); font-weight: 600; }
+  #theme { position: absolute; z-index: 3; right: 14px; top: 14px; pointer-events: auto;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06);
+    color: rgba(255,255,255,.75); border-radius: 999px; padding: 7px 12px;
+    font: inherit; font-size: 11px; cursor: pointer; backdrop-filter: blur(8px); }
+</style>
+</head>
+<body class="dark">
+<canvas id="gl"></canvas>
+
+<div id="ui">
+  <div id="hint">trascina la barra · tocca un tab · tira giù il player</div>
+  <button id="theme">chiaro</button>
+
+  <div id="sheet">
+    <div id="sheetArt"></div>
+    <div id="sheetMeta">
+      <div id="sheetTitle">Liquid Glass</div>
+      <div id="sheetArtist">Morphe · Apple Music</div>
+    </div>
+    <div id="sheetGrabber" style="top:10px"></div>
+    <div id="sheetMini">
+      <div id="sheetMiniArt"></div>
+      <div id="sheetMiniText">Liquid Glass<span>Morphe · Apple Music</span></div>
+      <button id="sheetMiniBtn" aria-label="play">▶</button>
+    </div>
+  </div>
+
+  <div id="dock">
+    <button class="active" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Ascolta</button>
+    <button data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>Cerca</button>
+    <button data-i="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15v-4a8 8 0 0 1 16 0v4"/><rect x="3" y="14" width="4" height="6" rx="1.6"/><rect x="17" y="14" width="4" height="6" rx="1.6"/></svg>Radio</button>
+    <button data-i="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg>Libreria</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   Liquid Glass — port portatile della patch "Liquid Glass bottom bar"
+   (Nich87/nich87-patches, extension app.voidhack.extension.applemusic.glass).
+
+   Cosa è stato ricopiato, pezzo per pezzo:
+
+   · field()                 -> il campo SDF "continuous corner" recuperato dai
+                                kernel QuartzCore (23 costanti, tenute identiche).
+   · offset(a,h,d)           -> lo spostamento di rifrazione / il profilo del bordo.
+   · blurLod() + Pyramid     -> qui i mip level della texture al posto dei
+                                RenderNode filtrati.
+   · REGULAR (GlassShaders)  -> faccia in vetro + lip + rim key-fill + ambient.
+   · LENS (GlassShaders)     -> lente sollevata, rifrazione capsula e dispersione
+                                cromatica a 7 tap obliqui.
+   · GlassSpring             -> molla stiff/ratio con sotto-passi da 4 ms.
+   · GlassController         -> posizione/larghezza/pressione/deformazione.
+   · GlassSurfaceMotion      -> engagement + parallax + scale 1.018 / 1.06.
+   · GlassPlayerMorph        -> morph mini-player -> schermo intero.
+   ========================================================================== */
+
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: true });
+
+const state = { errors: [], ready: false };
+window.__lg = state;
+
+function fail(msg) { state.errors.push(msg); console.error(msg); }
+if (!gl) { fail('WebGL2 non disponibile'); throw new Error('no webgl2'); }
+
+/* ------------------------------------------------------------------ shaders */
+
+const VERT = `#version 300 es
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+/* Il fondale: un "music player" finto con dettaglio fine, perché la rifrazione
+   si vede solo su un'immagine che ha qualcosa da piegare. */
+const SCENE = `#version 300 es
+precision highp float;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uAspect;
+
+vec3 bloom(vec2 uv, vec2 c, float r, vec3 col) {
+  vec2 q = (uv - c) * vec2(uAspect, 1.0);
+  float d = length(q) / r;
+  return col * pow(max(0.0, 1.0 - d), 2.4) * 0.85;
+}
+
+void main() {
+  vec2 uv = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes;
+  float t = uTime;
+
+  vec3 col = mix(vec3(0.035, 0.038, 0.055), vec3(0.10, 0.09, 0.15), uv.y);
+
+  // aloni piccoli e stretti: prima erano dischi enormi, il fondale non aveva
+  // più dettaglio da piegare sotto il vetro
+  col += bloom(uv, vec2(0.17, 0.80), 0.19, vec3(0.95, 0.42, 0.10));
+  col += bloom(uv, vec2(0.86, 0.24), 0.17, vec3(0.20, 0.45, 1.00));
+  col += bloom(uv, vec2(0.52, 0.97), 0.15, vec3(0.90, 0.18, 0.55));
+
+  // fascia cromatica in basso: è la tinta che il vetro deve raccogliere.
+  // Senza, dietro la barra c'è solo grigio piatto e il frost non si legge.
+  float band = smoothstep(0.58, 0.99, uv.y);
+  vec3 tint = mix(vec3(0.80, 0.20, 0.34), vec3(0.26, 0.22, 0.86),
+                  smoothstep(0.0, 1.0, uv.x));
+  col = mix(col, tint * 0.62, band * 0.80);
+
+  // disco in vinile a destra, solchi netti
+  vec2 c = vec2(0.66, 0.34);
+  vec2 q = (uv - c) * vec2(uAspect, 1.0);
+  float r = length(q);
+  if (r < 0.235) {
+    float groove = 0.5 + 0.5 * sin(r * 700.0 + t * 0.30);
+    vec3 disc = vec3(0.035) + groove * 0.065;
+    disc = mix(disc, vec3(0.11, 0.11, 0.14), smoothstep(0.235, 0.226, r));
+    col = mix(col, disc, smoothstep(0.235, 0.228, r));
+    col = mix(col, vec3(0.74, 0.25, 0.12), smoothstep(0.060, 0.056, r));
+  }
+
+  // copertina con bordo netto e anelli concentrici
+  vec2 a = (uv - vec2(0.245, 0.30)) * vec2(uAspect, 1.0);
+  vec2 aa = abs(a);
+  if (max(aa.x, aa.y) < 0.145) {
+    float ring = 0.5 + 0.5 * cos(length(a) * 190.0 - t * 0.5);
+    vec3 art = mix(vec3(0.06, 0.32, 0.44), vec3(0.98, 0.55, 0.12), ring);
+    art = mix(art, vec3(0.10, 0.05, 0.20), smoothstep(0.02, 0.09, length(a)));
+    col = art;
+  }
+
+  // lista: righe con copertina quadrata e barre di testo nette, dritte dietro
+  // la tab bar — sono i bordi verticali che la rifrazione della capsula piega
+  float rowH = 0.068;
+  float row = floor((uv.y - 0.52) / rowH);
+  float rowY = fract((uv.y - 0.52) / rowH);
+  if (uv.y > 0.52 && row < 7.0) {
+    float tx = uv.x - 0.055;
+    bool inTile = tx > 0.0 && tx < 0.078 && rowY > 0.14 && rowY < 0.86;
+    if (inTile) {
+      float hue = fract(row * 0.37);
+      col = 0.42 + 0.42 * cos(6.2831 * (hue + vec3(0.0, 0.33, 0.67)));
+    } else {
+      float bx = uv.x - 0.15;
+      float b1 = step(0.0, bx) * step(bx, 0.40) * step(0.28, rowY) * step(rowY, 0.46);
+      float b2 = step(0.0, bx) * step(bx, 0.24) * step(0.56, rowY) * step(rowY, 0.70);
+      col = mix(col, vec3(0.68, 0.69, 0.76), b1 * 0.55);
+      col = mix(col, vec3(0.40, 0.41, 0.48), b2 * 0.55);
+    }
+    col = mix(col, vec3(0.34, 0.35, 0.42), smoothstep(0.02, 0.0, rowY) * 0.55);
+  }
+
+  // grana, così i mip non diventano piatti
+  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  col += (n - 0.5) * 0.012;
+
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+/* Vetro. Tutta la geometria arriva in pixel fisici. */
+const GLASS = `#version 300 es
+precision highp float;
+out vec4 outColor;
+
+uniform sampler2D uScene;
+uniform vec2  uRes;
+uniform float uDpr;
+uniform float uTime;
+
+uniform vec4  uSheet;      // x, y, w, h  (device px, origine in alto a sinistra)
+uniform float uSheetRadius;
+uniform float uSheetAlpha;
+uniform float uSheetDark;
+
+uniform vec4  uBar;
+uniform float uBarRadius;
+uniform float uBarEngagement;
+uniform float uBarParallax;
+
+uniform vec4  uLens;       // x, y, w, h della capsula selezionata
+uniform float uLensLift;
+uniform float uDark;
+uniform float uPinch;      // pressione 0..1 -> pinch del bordo
+
+const float PI = 3.14159265359;
+
+/* ---- campo SDF recuperato dai kernel QuartzCore (identico al patch) ------- */
+vec3 field(vec2 p, vec2 halfSize, float radius, float ovalization) {
+  const float k = 1.5286649465560913;
+  float r = max(abs(radius), 0.00001);
+  float R = r * k;
+  vec2 c = clamp(2.8915570351735034 - 1.4457785175867517 * (2.0 * halfSize) / R, 0.0, 1.0);
+  float inset = mix(R, r, max(c.x, c.y));
+  vec2 ap = abs(p);
+  vec2 fromInset = ap - halfSize + inset;
+  float inside = min(max(fromInset.x, fromInset.y), 0.0);
+
+  vec2 v = max((ap - halfSize + R) / R, 0.0);
+  float L = length(v);
+  float vmax = max(v.x, v.y);
+  float t = vmax == 0.0 ? 0.0 : clamp(min(v.x, v.y) / vmax, 0.0, 1.0);
+  float P = (((-0.926054 * t + 3.1560099124908447) * t - 3.64122) * t + 1.26803) * t + 0.268531;
+  float rounded = L + 1.0 - 1.0 / (1.0 - t * t * min(L, 1.0) * P);
+  float circular = 0.6541655659675598 * length(max(k * v - 0.5286649465560913, 0.0))
+                 + 0.3458344340324402;
+  float sgn = v.y > v.x ? 1.0 : -1.0;
+  float cornerDist = mix(mix(rounded, circular, c.x), mix(rounded, circular, c.y),
+                         clamp(0.5 - sgn + sgn * t, 0.0, 1.0));
+  float dist = R * (cornerDist - 1.0) + inside;
+
+  vec2 ext = max(fromInset, 0.0);
+  vec2 normal = fromInset.x > fromInset.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  if (dot(ext, ext) > 0.0) normal = normalize(ext);
+  normal *= mix(vec2(-1.0), vec2(1.0), step(vec2(0.0), p));
+  if (ovalization > 0.0) {
+    vec2 oval = p * vec2(1.0, halfSize.x / max(halfSize.y, 0.00001));
+    oval /= max(length(oval), 0.00001);
+    normal = normalize(mix(normal, oval, ovalization));
+  }
+  return vec3(dist, normal);
+}
+
+vec3 capsuleField(vec2 p, vec2 halfSize, float ovalization) {
+  return field(p, halfSize, min(halfSize.x, halfSize.y), ovalization);
+}
+
+float offsetAmt(float amount, float height, float depth) {
+  float t = clamp(depth / max(height, 0.00001), 0.0, 1.0);
+  return amount - amount * sqrt(t * (2.0 - t));
+}
+
+float lodForRadius(float radius) {
+  return log2(radius < 2.0 ? 1.0 + 0.5 * radius : radius);
+}
+
+float blurLod(float a0, float size, float radius) {
+  float span = -1.0 - (-0.5 * size);
+  float x = span == 0.0 ? 0.0 : clamp((a0 + 0.5 * size) / span, 0.0, 1.0);
+  return lodForRadius(radius * (1.0 - 0.5 * x));
+}
+
+float luminance(vec3 rgb) { return dot(rgb, vec3(0.2126, 0.7152, 0.0722)); }
+
+/* anello gaussiano, senza pow() su base negativa */
+float gaussRing(float x, float width) {
+  float e = x / max(width, 0.0001);
+  return exp(-e * e);
+}
+
+float sdfGaussian(float z) {
+  float s = clamp(z * 0.25 + 0.5, 0.0, 1.0) * 4.0 - 2.0;
+  float s2 = s * s;
+  return clamp(0.5 + s * (((0.002954483 * s2 - 0.034454346) * s2
+          + 0.16821289) * s2 - 0.56054688), 0.0, 1.0);
+}
+
+vec3 applyFaceYcc(vec3 rgb, float whitePt, float blackPt, float sat, float fillAlpha, float fillVal) {
+  float y = luminance(rgb);
+  vec3 treated = sat * (rgb - y) + (whitePt - blackPt) * y + blackPt;
+  return treated * (1.0 - fillAlpha) + vec3(fillVal * fillAlpha);
+}
+
+float keyFillLobe(float depthPx, vec2 normal, vec2 dir, float heightPx,
+                  float threshold, float rolloff, float curvature) {
+  float t = clamp(depthPx / max(heightPx, 0.0001), 0.0, 1.0);
+  float profile = mix(t < 1.0 ? 1.0 : 0.0, 1.0 - t, curvature);
+  float edge = clamp(0.5 + depthPx, 0.0, 1.0) * clamp(0.5 + (heightPx - depthPx), 0.0, 1.0);
+  float angular = clamp((dot(dir, normal) - threshold) / max(1.0 - threshold, 0.0001), 0.0, 1.0);
+  float kk = profile * edge * angular;
+  return kk / max(1.0 + (1.0 - kk) * rolloff, 0.0001);
+}
+
+/* ---- fondale con LOD (nel patch: pyramid di RenderNode) ------------------ */
+vec3 backdrop(vec2 p, float lod) {
+  vec2 uv = clamp(vec2(p.x, uRes.y - p.y) / uRes, vec2(0.0), vec2(1.0));
+  return textureLod(uScene, uv, clamp(lod, 0.0, 8.0)).rgb;
+}
+
+vec3 faceSample4(vec2 p, float lod) {
+  float s = lod;
+  return (backdrop(p + vec2(-s, -s), lod) + backdrop(p + vec2(s, -s), lod)
+        + backdrop(p + vec2(-s,  s), lod) + backdrop(p + vec2(s,  s), lod)) * 0.25;
+}
+
+/* ---- superficie di vetro (REGULAR) -------------------------------------- */
+/* px è locale alla superficie (0..extent); origin è l'angolo in px schermo.
+   Il campionamento del fondale DEVE usare px + origin, altrimenti ogni vetro
+   legge un punto fisso del canvas invece di quello che ha dietro. */
+vec4 glassSurface(vec2 px, vec2 origin, vec2 extent, float cornerRadius, float dark,
+                  float engagement, float parallax, float opacity, float pinch) {
+  vec2 center = extent * 0.5;
+  vec2 p = px - center;
+  if (abs(p.x) > extent.x * 0.5 + 64.0 * uDpr || abs(p.y) > extent.y * 0.5 + 72.0 * uDpr)
+    return vec4(0.0);
+  if (extent.x < 4.0 || extent.y < 4.0) return vec4(0.0);
+
+  float minHalf = max(min(extent.x, extent.y) * 0.5, 0.00001);
+  float oval = 0.5 * clamp(cornerRadius / minHalf, 0.0, 1.0);
+  vec3 shape = field(p, extent * 0.5, cornerRadius, oval);
+  float d = shape.x / uDpr;
+  float coverage = clamp(0.5 - shape.x, 0.0, 1.0);
+  float size = min(extent.x, extent.y) / uDpr;
+  float t = clamp((size - 48.0) / 112.0, 0.0, 1.0);
+
+  // ombra: fuori dalla forma, campionata sul fondale (niente alone grigio)
+  float shadowAlpha = 0.0;
+  if (coverage < 1.0) {
+    float shadowD = field(p - vec2(0.0, 8.0) * uDpr, extent * 0.5, cornerRadius, oval).x / uDpr;
+    float sh = sdfGaussian(shadowD / 24.0);
+    float shOpacity = sh * mix(mix(0.50, 0.40, dark), 0.25, t);
+    shadowAlpha = shOpacity * mix(mix(0.14, 0.05, dark), 1.0, t);
+    float floatSh = sdfGaussian(shadowD / 30.0) * 0.10 * (1.0 - dark);
+    shadowAlpha = shadowAlpha + floatSh * (1.0 - shadowAlpha);
+  }
+  if (coverage <= 0.0) return vec4(0.0, 0.0, 0.0, shadowAlpha * opacity);
+
+  /* ---- bordo, profondità e rifrazione (modello liquid_glass_widgets) ----- */
+  float edgeW = clamp(minHalf / uDpr * 0.5, 5.0, 22.0);   // banda del bordo, px CSS
+  float hgt = clamp(-d / edgeW, 0.0, 1.0);                // 0 sul filo, 1 dentro
+  /* profilo a ellissoide: nz = sqrt(h(2-h)), parte planare = |1-h|.
+     nz vale 1 sul centro piatto, quindi NON è l'ampiezza della rifrazione:
+     usata come tale spostava il campionamento anche 20 px all'interno. */
+  float curve = sqrt(max(0.0, hgt * (2.0 - hgt)));         // nz
+  float nxy = 1.0 - hgt;                                   // |normale planare|
+  vec2 nrm = shape.yz;
+
+  /* pinch: in pressione il bordo viene tirato verso l'interno (edge*14.4) */
+  vec2 pinchOff = vec2(0.0);
+  if (pinch > 0.001) {
+    float ln = max(length(nrm), 0.0001);
+    pinchOff = ((vec2(1.0) - nrm) / ln) * (edgeW * 0.90) * clamp(pinch, 0.0, 1.0)
+             * smoothstep(0.0, 0.30, hgt) * (1.0 - smoothstep(0.55, 1.0, hgt));
+  }
+
+  /* rifrazione: n * curve * edgeW, come il displacement del package */
+  vec2 refr = nrm * nxy * edgeW * 1.35;
+  vec2 samplePx = px + origin + (refr + pinchOff) * uDpr;   // ora in px schermo
+
+  /* frost: sfocatura vera del fondale via mip (prima era < 1 px, invisibile) */
+  float sigma = mix(2.5, 11.0, clamp(minHalf / uDpr / 70.0, 0.0, 1.0));
+  vec2 uvS = clamp(vec2(samplePx.x, uRes.y - samplePx.y) / uRes, vec2(0.0), vec2(1.0));
+  vec3 rgb = textureLod(uScene, uvS, lodForRadius(sigma)).rgb;
+
+  /* faccia: schiarisce e conserva la saturazione del fondale */
+  vec3 lightFace = applyFaceYcc(rgb, 1.12, 0.80, 1.10, 0.22, 1.0);
+  vec3 darkFace  = applyFaceYcc(rgb, 0.74, 0.34, 1.28, 0.18, 0.06);
+  vec3 face = mix(lightFace, darkFace, dark);
+
+  if (t > 0.0) {                       // bleed ambientale sulle superfici grandi
+    float bleed = offsetAmt(0.35 * size, 0.35 * size, -d);
+    float bleedLod = lodForRadius(min(0.7 * size, 160.0) * 0.5 * uDpr * 0.4);
+    vec3 brgb = backdrop(samplePx + shape.yz * (bleed * uDpr), bleedLod);
+    vec3 ambient = mix(applyFaceYcc(brgb, 1.0, 0.9, 1.2, 0.0, 0.0),
+                       applyFaceYcc(brgb, 0.5, 0.0, 1.0, 0.0, 0.0), dark);
+    float luma = clamp(luminance(face), 0.0, 1.0);
+    float kk = mix(luma, 1.0 - luma, dark);
+    float w = kk * kk * clamp(1.0 - d, 0.0, 1.0);
+    face = mix(face, ambient, w * w * t * mix(0.5, 0.8, dark));
+  }
+
+  /* ---- rim: il filo di luce sulla silhouette ---------------------------- */
+  float depthPx = max(-d, 0.0);
+  /* il filo di luce è stretto (1-5 px); la banda di rifrazione è larga più del
+     doppio. Usando edgeW per entrambi il rim copriva tutta la barra. */
+  float rimW = clamp(edgeW * 0.22, 1.5, 5.0);
+  float rimBand = 1.0 - smoothstep(0.75 * rimW, 2.0 * rimW, depthPx);
+  vec2 kDir = normalize(vec2(-0.38, -0.92));
+  float topRim = keyFillLobe(depthPx * uDpr, nrm, kDir, 1.35 * uDpr, 0.30, 0.8, 0.82);
+  vec3 rimCol = mix(vec3(1.0), vec3(0.90, 0.95, 1.0), dark);
+  float dirKey = clamp(dot(nrm, kDir), 0.0, 1.0);
+  face += rimCol * rimBand * (0.06 + 0.55 * dirKey) * mix(0.50, 1.0, dark) * coverage;
+  face = mix(face, clamp(face * 1.15 + vec3(0.30), 0.0, 1.0),
+             clamp(topRim * mix(0.10, 0.26, dark), 0.0, 0.30));
+  /* velo di luce che scende dall'alto */
+  float gy = clamp((p.y + extent.y * 0.5) / max(extent.y, 1.0), 0.0, 1.0);
+  face += vec3(0.12) * smoothstep(0.45, 0.0, gy) * 0.70 * mix(0.40, 1.0, dark) * coverage;
+  /* ombra interna sul bordo basso */
+  face *= 1.0 - 0.18 * gaussRing(depthPx - 1.6, 3.0) * clamp(nrm.y, 0.0, 1.0) * mix(0.4, 1.0, dark);
+  face = clamp(face + engagement * mix(-0.03, 0.06, dark), 0.0, 1.0);
+
+  vec3 outRgb = face * coverage;
+  float outA = coverage + shadowAlpha * (1.0 - coverage);
+  outRgb += vec3(0.0) * (1.0 - coverage);
+  return vec4(outRgb, outA) * opacity;
+}
+
+/* ---- lente sollevata (LENS) -------------------------------------------- */
+vec3 lensBelow(vec2 q, vec2 halfExtent, float lift) {
+  vec3 shape = capsuleField(q, halfExtent, 0.5);
+  float coverage = clamp(0.5 - shape.x, 0.0, 1.0);
+  float depth = -shape.x / uDpr;
+  float capRadius = min(halfExtent.x * 2.0, halfExtent.y * 2.0) * 0.5 / uDpr;
+  float taper = smoothstep(0.0, min(6.0, capRadius * 0.25), capRadius - depth);
+  float sideDamp = mix(0.45, 1.0, shape.z * shape.z);
+  float amount = offsetAmt(8.0, 36.0, depth) * uDpr * lift * taper * sideDamp;
+  return mix(backdrop(q, 1.6), backdrop(q + amount * shape.yz, 1.6), coverage);
+}
+
+vec3 lensBg(vec2 p, vec2 origin, vec2 halfExtent, float lift, float dark) {
+  float depth = -capsuleField(p, halfExtent, 0.5).x / uDpr;
+  float shift = offsetAmt(-18.0, 7.56, depth) * uDpr;
+  vec3 tan = lensBelow(origin + p + shift * capsuleField(p, halfExtent, 0.5).yz, halfExtent, lift);
+  /* anche la capsula è vetro: senza schiaritura su un fondale scuro diventa
+     un buco nero (era 0.94*tan + 0.015) */
+  return mix(0.95 * tan + 0.07, 0.88 * tan + 0.20, dark);
+}
+
+vec4 glassLens(vec2 px, vec2 origin, vec2 extent, float lift, float dark, float opacity) {
+  vec2 center = extent * 0.5;
+  vec2 halfExtent = extent * 0.5;
+  vec2 p = px - center;
+  vec3 shape = capsuleField(p, halfExtent, 0.5);
+  float coverage = clamp(0.5 - shape.x, 0.0, 1.0);
+  if (coverage <= 0.0 || lift <= 0.001) return vec4(0.0);
+
+  float d = shape.x / uDpr;
+  vec3 bg = lensBg(p, origin, halfExtent, lift, dark);
+
+  // dispersione spettrale: 7 tap obliqui ruotati
+  float edgeW = clamp((d + 7.2) / 7.2, 0.0, 1.0) * lift;
+  vec3 face = bg;
+  if (edgeW > 0.001) {
+    vec2 n = shape.yz;
+    const float c = 0.9659258;
+    const float s = -0.2588190;
+    vec2 rot = vec2(n.x * c - n.y * s, n.x * s + n.y * c);
+    vec2 stepVec = vec2(rot.y, rot.x) * (-1.0 * uDpr);
+    float r = 0.0, g = 0.0, b = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float tt = 1.0 - float(i) / 3.0;
+      vec3 smp = lensBg(p + tt * stepVec, origin, halfExtent, lift, dark);
+      r += tt * smp.r;
+      g += (1.0 - tt) * smp.g;
+    }
+    for (int i = 0; i < 4; i++) {
+      float tt = float(i) / 3.0;
+      vec3 smp = lensBg(p - tt * stepVec, origin, halfExtent, lift, dark);
+      g += (1.0 - tt) * smp.g;
+      b += tt * smp.b;
+    }
+    face = mix(bg, vec3(r * 0.5, g / 3.0, b * 0.5), edgeW);
+  }
+
+  float topGlow = keyFillLobe(-shape.x, shape.yz, vec2(0.0, -1.0), 2.6 * uDpr, 0.52, 1.2, 0.85);
+  float botGlow = 0.55 * keyFillLobe(-shape.x, shape.yz, vec2(0.0, 1.0), 2.4 * uDpr, 0.56, 1.2, 0.85);
+  vec3 rimTint = clamp(face * 1.12 + vec3(0.26), 0.0, 1.0);
+  face = clamp(mix(face, rimTint, clamp((topGlow + botGlow) * mix(0.14, 0.22, dark), 0.0, 0.26)), 0.0, 1.0);
+
+  /* filo di luce della capsula: senza, il bordo non si stacca dalla barra */
+  float dL = -shape.x / uDpr;
+  float dirL = clamp(dot(shape.yz, normalize(vec2(-0.38, -0.92))), 0.0, 1.0);
+  vec3 rimL = mix(vec3(1.0), vec3(0.92, 0.96, 1.0), dark);
+  face += rimL * gaussRing(dL - 0.7, 1.1) * (0.10 + 0.50 * dirL) * mix(0.5, 1.0, dark) * coverage;
+  face = clamp(face, 0.0, 1.0);
+  return vec4(face * coverage, coverage) * opacity;
+}
+
+vec4 over(vec4 dst, vec4 src) {          // premultiplied
+  return vec4(src.rgb + dst.rgb * (1.0 - src.a), src.a + dst.a * (1.0 - src.a));
+}
+
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec4 col = vec4(backdrop(px, 0.0), 1.0);
+
+  if (uSheetAlpha > 0.001) {
+    vec4 sheet = glassSurface(px - uSheet.xy, uSheet.xy, uSheet.zw, uSheetRadius, uSheetDark, 0.0, 0.0, 1.0, 0.0);
+    col = over(col, sheet * uSheetAlpha);
+  }
+
+  vec4 bar = glassSurface(px - uBar.xy, uBar.xy, uBar.zw, uBarRadius, uDark, uBarEngagement, uBarParallax, 1.0, uPinch);
+  col = over(col, bar);
+
+  vec4 lens = glassLens(px - uLens.xy, uLens.xy, uLens.zw, uLensLift, uDark, 1.0);
+  col = over(col, lens);
+
+  outColor = vec4(col.rgb, 1.0);
+}`;
+
+/* --------------------------------------------------------------- gl helpers */
+
+function compile(type, src, name) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    fail(name + ': ' + gl.getShaderInfoLog(sh));
+    return null;
+  }
+  return sh;
+}
+
+function program(vsSrc, fsSrc, name) {
+  const vs = compile(gl.VERTEX_SHADER, vsSrc, name + '.vert');
+  const fs = compile(gl.FRAGMENT_SHADER, fsSrc, name + '.frag');
+  if (!vs || !fs) return null;
+  const p = gl.createProgram();
+  gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { fail(name + ' link: ' + gl.getProgramInfoLog(p)); return null; }
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) {
+    const info = gl.getActiveUniform(p, i);
+    u[info.name] = gl.getUniformLocation(p, info.name);
+  }
+  return { p, u };
+}
+
+const sceneProg = program(VERT, SCENE, 'scene');
+const glassProg = program(VERT, GLASS, 'glass');
+const vao = gl.createVertexArray();
+
+const sceneTex = gl.createTexture();
+const sceneFbo = gl.createFramebuffer();
+
+let W = 0, H = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(1, Math.round(canvas.clientWidth * DPR));
+  H = Math.max(1, Math.round(canvas.clientHeight * DPR));
+  canvas.width = W; canvas.height = H;
+  gl.viewport(0, 0, W, H);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sceneTex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+/* ------------------------------------------------------------------ springs */
+/* GlassSpring: stiffness, damping ratio -> c = 2·ratio·√k, sotto-passi 4 ms. */
+class Spring {
+  constructor(stiffness, ratio, tolerance) {
+    this.k = stiffness;
+    this.c = 2 * ratio * Math.sqrt(stiffness);
+    this.tol = tolerance;
+    this.value = 0; this.target = 0; this.velocity = 0;
+  }
+  snap(v) { this.value = this.target = v; this.velocity = 0; }
+  advance(dt) {
+    const steps = Math.max(1, Math.ceil(dt / 0.004));
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      this.velocity += (this.k * (this.target - this.value) - this.c * this.velocity) * h;
+      this.value += this.velocity * h;
+    }
+    if (Math.abs(this.target - this.value) < this.tol && Math.abs(this.velocity) < this.tol * 20) {
+      this.snap(this.target);
+      return false;
+    }
+    return true;
+  }
+}
+
+/* GlassController: le quattro molle della tab bar */
+const position = new Spring(520, 0.78, 0.15);
+const width = new Spring(520, 0.85, 0.15);
+const pressure = new Spring(400, 0.72, 0.001);
+const shape = new Spring(360, 0.38, 0.001);
+/* GlassSurfaceMotion: engagement e parallax */
+const engagement = new Spring(400, 0.72, 0.001);
+const parallax = new Spring(320, 0.82, 0.001);
+/* platter sway di liquid_glass_widgets: kPlatterStretch = 0.0108 */
+const platterSway = new Spring(320, 0.82, 0.001);
+/* assestamento del foglio */
+const sheetSpring = new Spring(340, 0.86, 0.001);
+
+/* --------------------------------------------------------------------- DOM */
+const dock = document.getElementById('dock');
+const tabs = [...dock.querySelectorAll('button')];
+const sheetEl = document.getElementById('sheet');
+const sheetArt = document.getElementById('sheetArt');
+const sheetMeta = document.getElementById('sheetMeta');
+const sheetMini = document.getElementById('sheetMini');
+const sheetGrabber = document.getElementById('sheetGrabber');
+
+let selected = 0;
+let dark = 1;
+const INSET = 4;                    // GlassDrawable.INSET_DP
+const HOVER_ENGAGEMENT = 0.6;
+let hovered = false;
+let pressed = false;
+
+let barRect = { x: 0, y: 0, w: 0, h: 0 };
+let tabRects = [];
+
+function measure() {
+  const r = dock.getBoundingClientRect();
+  barRect = { x: r.left, y: r.top, w: r.width, h: r.height };
+  tabRects = tabs.map(t => {
+    const b = t.getBoundingClientRect();
+    return { cx: b.left - r.left + b.width / 2, w: b.width };
+  });
+  if (!ready) {
+    position.snap(tabRects[0].cx);
+    width.snap(tabRects[0].w);
+    engagement.snap(0);
+    parallax.snap(0);
+    ready = true;
+  }
+}
+
+/* ------------------------------------------------------------ sheet drag */
+/* GlassPlayerGesture: slop, release distance, fling. */
+const gesture = {
+  slop: 8,
+  startX: 0, startY: 0, peakY: 0, releaseDistance: 0,
+  samples: [],
+  start(x, y, travel) {
+    this.startX = x; this.startY = y; this.peakY = 0;
+    this.releaseDistance = Math.min(40, Math.max(2 * this.slop, travel * 0.65));
+    this.samples = [{ t: performance.now(), y: 0 }];
+  },
+  sample(x, y) {
+    const dy = y - this.startY;
+    this.peakY = Math.max(this.peakY, dy);
+    this.samples.push({ t: performance.now(), y: dy });
+    if (this.samples.length > 32) this.samples.shift();
+  },
+  get dy() { return this.samples.length ? this.samples[this.samples.length - 1].y : 0; },
+  get dx() { return 0; },
+  wantsDrag(dy, dx) { return dy > this.slop && dy >= Math.abs(dx) * 0.65; },
+  velocityY() {
+    const last = this.samples[this.samples.length - 1];
+    for (let i = this.samples.length - 2; i >= 0; i--) {
+      const el = last.t - this.samples[i].t;
+      if (el <= 100) return (last.y - this.samples[i].y) * 1000 / Math.max(8, el);
+    }
+    return 0;
+  },
+  shouldCollapse() {
+    const dy = this.dy;
+    return dy > this.slop && this.peakY - dy <= this.slop * 0.75
+      && (dy >= this.releaseDistance || this.velocityY() >= 300);
+  }
+};
+
+/* progress: 0 = schermo intero, 1 = mini pill (GlassPlayerMorph) */
+let sheetProgress = 1;
+sheetSpring.snap(1);
+let sheetDragging = false;
+let sheetTravel = 300;
+
+function sheetRects() {
+  const stageW = canvas.clientWidth, stageH = canvas.clientHeight;
+  const miniW = Math.min(400, stageW - 48), miniH = 64;
+  const full = { x: 10, y: 10, w: stageW - 20, h: stageH - 20, r: 42 };
+  const mini = { x: (stageW - miniW) / 2, y: stageH - 22 - 64 - 12 - miniH, w: miniW, h: miniH, r: miniH / 2 };
+  return { full, mini };
+}
+
+function sheetFrame() {
+  const { full, mini } = sheetRects();
+  const p = clamp01(sheetProgress);
+  const lerp = (a, b) => a + (b - a) * p;
+  const box = { x: lerp(full.x, mini.x), y: lerp(full.y, mini.y),
+                w: lerp(full.w, mini.w), h: lerp(full.h, mini.h) };
+  const minHalf = Math.min(mini.w, mini.h) * 0.5;
+  const radius = minHalf * (1 - p);
+  const glassAlpha = 1 - smoothstep(p / 0.28);
+  const metaAlpha = smoothstep(p);
+  return { box, radius, glassAlpha, metaAlpha, full, mini };
+}
+
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const smoothstep = t => { t = clamp01(t); return t * t * (3 - 2 * t); };
+const mixN = (a, b, t) => a + (b - a) * t;
+
+/* -------------------------------------------------------------- interaction */
+
+/* GlassController.moveTo / press / drag / release */
+function moveTo(index, animate) {
+  const cx = tabRects[index].cx, w = tabRects[index].w;
+  position.target = cx;
+  width.target = w;
+  if (!animate) { position.snap(cx); width.snap(w); }
+}
+
+function dockPress(item) {
+  if (item != null) {
+    selected = item;
+    tabs.forEach((t, i) => t.classList.toggle('active', i === item));
+    moveTo(item, true);
+  }
+  pressed = true;
+  pressure.target = 1;
+  engagement.target = 1;
+}
+
+function dockDrag(localX, speed) {
+  const half = width.value * 0.625;
+  const w = barRect.w;
+  const constrained = Math.max(half, Math.min(w - half, localX));
+  const overshoot = localX - constrained;
+  position.target = constrained + Math.sign(overshoot) * 4 * (1 - Math.exp(-Math.abs(overshoot) / 20));
+  /* sway della piastra: 0.0108 in bounds, 0.048/0.015 oltre il bordo, clamp 2pt */
+  let sway = (localX - w * 0.5) * 0.0108;
+  if (overshoot !== 0) {
+    const absOver = Math.abs(overshoot);
+    sway += Math.sign(overshoot) * (absOver / (1 + absOver * 0.015)) * 0.048;
+  }
+  platterSway.target = Math.max(-2, Math.min(2, sway));
+  let deformation = Math.min(0.14, Math.abs(speed) / 12000);
+  if (Math.abs(overshoot) > 1) {
+    if (shape.target >= 0) shape.velocity -= Math.min(3, Math.abs(speed) / 1000);
+    deformation = -0.12;
+  }
+  shape.target = deformation;
+}
+
+function dockRelease(speed) {
+  pressure.target = 0;
+  shape.target = 0;
+  shape.velocity -= Math.min(2.8, Math.abs(speed) / 1500);
+  engagement.target = hovered ? HOVER_ENGAGEMENT : 0;
+  parallax.target = 0;
+  platterSway.target = 0;
+  /* fling: 0.5 larghezze di barra al secondo spostano di un tab */
+  if (Math.abs(speed) > barRect.w * 0.5) {
+    const next = selected + Math.sign(speed);
+    if (next >= 0 && next < tabs.length) {
+      selected = next;
+      tabs.forEach((t, i) => t.classList.toggle('active', i === selected));
+    }
+  }
+  moveTo(selected, true);
+}
+
+/* surface motion del mini/expanded */
+function surfacePress(x) {
+  pressed = true; engagement.target = 1; surfaceMove(x);
+}
+function surfaceMove(x) {
+  const r = sheetEl.getBoundingClientRect();
+  const local = (x - r.left) / Math.max(1, r.width);
+  parallax.target = Math.max(-1, Math.min(1, local * 2 - 1));
+}
+function surfaceRelease() {
+  pressed = false;
+  engagement.target = hovered ? HOVER_ENGAGEMENT : 0;
+  parallax.target = 0;
+}
+
+/* --------------------------------------------------------------- pointer IO */
+
+let dockPointer = null;
+const tracker = { x: 0, t: 0, v: 0 };
+
+dock.addEventListener('pointerdown', e => {
+  try { dock.setPointerCapture(e.pointerId); } catch (_) {}
+  const r = dock.getBoundingClientRect();
+  const localX = e.clientX - r.left;
+  let nearest = 0, best = Infinity;
+  tabRects.forEach((t, i) => {
+    const d = Math.abs(localX - t.cx);
+    if (d < best) { best = d; nearest = i; }
+  });
+  dockPointer = { id: e.pointerId, downX: e.clientX, localX, dragging: false, nearest };
+  dockPress(nearest);
+  surfacePress(e.clientX);
+  tracker.x = localX; tracker.t = performance.now(); tracker.v = 0;
+  e.preventDefault();
+});
+
+dock.addEventListener('pointermove', e => {
+  if (!dockPointer || e.pointerId !== dockPointer.id) return;
+  const r = dock.getBoundingClientRect();
+  const localX = e.clientX - r.left;
+  const now = performance.now();
+  const dt = Math.max(8, now - tracker.t);
+  tracker.v = (localX - tracker.x) * 1000 / dt;
+  tracker.x = localX; tracker.t = now;
+
+  const dx = e.clientX - dockPointer.downX;
+  if (!dockPointer.dragging && Math.abs(dx) > 8) dockPointer.dragging = true;
+  if (dockPointer.dragging) dockDrag(localX, tracker.v);
+  surfaceMove(e.clientX);
+});
+
+function endDock(e) {
+  if (!dockPointer || e.pointerId !== dockPointer.id) return;
+  const v = tracker.v;
+  const dragging = dockPointer.dragging;
+  dockPointer = null;
+  dockRelease(dragging ? v : 0);
+  surfaceRelease();
+}
+dock.addEventListener('pointerup', endDock);
+dock.addEventListener('pointercancel', endDock);
+dock.addEventListener('pointerenter', () => { hovered = true; if (!pressed) engagement.target = HOVER_ENGAGEMENT; });
+dock.addEventListener('pointerleave', () => { hovered = false; if (!pressed) engagement.target = 0; });
+
+/* foglio: trascina giù per chiudere, trascina su per aprire */
+let sheetPointer = null;
+sheetEl.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  try { sheetEl.setPointerCapture(e.pointerId); } catch (_) {}
+  const { full, mini } = sheetRects();
+  sheetTravel = Math.max(120, mini.y - full.y);
+  sheetPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, startProgress: sheetProgress };
+  surfacePress(e.clientX);
+  sheetSpring.velocity = 0;
+  e.preventDefault();
+});
+
+sheetEl.addEventListener('pointermove', e => {
+  if (!sheetPointer || e.pointerId !== sheetPointer.id) return;
+  const dy = e.clientY - sheetPointer.y;
+  const dx = e.clientX - sheetPointer.x;
+  if (!sheetPointer.dragging) {
+    gesture.start(sheetPointer.x, sheetPointer.y, sheetTravel);
+    gesture.samples[0].y = 0;
+  }
+  gesture.sample(e.clientX, e.clientY);
+  /* su: apre (progress scende) — giù: chiude (progress sale) */
+  const span = sheetTravel;
+  const next = clamp01(sheetPointer.startProgress + dy / span);
+  sheetProgress = next;
+  sheetSpring.snap(next);
+  sheetDragging = next > 0.02 && next < 0.98;
+  sheetEl.classList.toggle('dragging', sheetDragging);
+  surfaceMove(e.clientX);
+});
+
+function endSheet(e) {
+  if (!sheetPointer || e.pointerId !== sheetPointer.id) return;
+  const moved = Math.abs(e.clientY - sheetPointer.y) > 8;
+  sheetPointer = null;
+  sheetEl.classList.remove('dragging');
+  surfaceRelease();
+  sheetSpring.velocity = Math.max(-4, Math.min(4, gesture.velocityY() / 400));
+  sheetSpring.target = sheetProgress > 0.5 ? 1 : 0;
+  if (!moved) sheetSpring.target = sheetProgress > 0.5 ? 0 : 1;  // tap = toggle
+}
+sheetEl.addEventListener('pointerup', endSheet);
+sheetEl.addEventListener('pointercancel', endSheet);
+
+document.getElementById('sheetMiniBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  sheetSpring.target = 0;
+});
+
+document.getElementById('theme').addEventListener('click', e => {
+  dark = dark > 0.5 ? 0 : 1;
+  document.body.classList.toggle('light', dark < 0.5);
+  document.body.classList.toggle('dark', dark > 0.5);
+  e.target.textContent = dark > 0.5 ? 'chiaro' : 'scuro';
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key >= '1' && e.key <= '4') dockPress(parseInt(e.key, 10) - 1);
+});
+
+/* ------------------------------------------------------------------- frame */
+
+let ready = false;
+let last = 0;
+const t0 = performance.now();
+
+function frame(now) {
+  const t = (now - t0) / 1000;
+  let dt = last ? Math.min(0.032, (now - last) / 1000) : 1 / 120;
+  last = now;
+
+  measure();
+
+  position.advance(dt); width.advance(dt); pressure.advance(dt); shape.advance(dt);
+  engagement.advance(dt); parallax.advance(dt); platterSway.advance(dt);
+  if (sheetSpring.advance(dt)) sheetProgress = sheetSpring.value;
+  else sheetProgress = sheetSpring.target;
+
+  /* --- pass 1: fondale --- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(sceneProg.p);
+  gl.uniform2f(sceneProg.u.uRes, W, H);
+  gl.uniform1f(sceneProg.u.uTime, t);
+  gl.uniform1f(sceneProg.u.uAspect, W / H);
+  gl.bindVertexArray(vao);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  /* staccare il framebuffer prima di generateMipmap: sulla texture ancora
+     agganciata al FBO le mip escono nere, e il vetro campionava il nulla */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+  gl.generateMipmap(gl.TEXTURE_2D);
+
+  /* --- pass 2: vetro --- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(glassProg.p);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+  gl.uniform1i(glassProg.u.uScene, 0);
+  gl.uniform2f(glassProg.u.uRes, W, H);
+  gl.uniform1f(glassProg.u.uDpr, DPR);
+  gl.uniform1f(glassProg.u.uTime, t);
+  gl.uniform1f(glassProg.u.uDark, dark);
+  gl.uniform1f(glassProg.u.uPinch, clamp01(pressure.value));
+
+  const pressureV = clamp01(pressure.value);
+  const deformation = Math.max(-0.16, Math.min(0.16, shape.value));
+  const expansion = 16 * DPR * pressureV;
+
+  /* tab bar: scale del surface motion + engagement */
+  const ex = 1 + 0.018 * engagement.value;
+  const ey = 1 + 0.06 * engagement.value;
+  const barW = barRect.w * ex;
+  const barH = barRect.h * ey;
+  const barX = barRect.x + (barRect.w - barW) / 2 + parallax.value * 6 + platterSway.value;
+  const barY = barRect.y + (barRect.h - barH) / 2;
+
+  gl.uniform4f(glassProg.u.uBar, barX * DPR, barY * DPR, barW * DPR, barH * DPR);
+  gl.uniform1f(glassProg.u.uBarRadius, (barH / 2) * DPR);
+  gl.uniform1f(glassProg.u.uBarEngagement, clamp01(engagement.value));
+  gl.uniform1f(glassProg.u.uBarParallax, parallax.value * 8 * DPR);
+
+  /* lente: larghezza con overshoot/deformazione */
+  const lensW = (width.value + expansion) * (1 + deformation);
+  const lensH = (barRect.h - 2 * INSET + expansion) / (1 + deformation);
+  const lensX = barRect.x + position.value - lensW / 2;
+  const lensY = barRect.y + (barRect.h - lensH) / 2;
+  gl.uniform4f(glassProg.u.uLens, lensX * DPR, lensY * DPR, lensW * DPR, lensH * DPR);
+  /* la capsula resta sollevata anche a riposo: prima esisteva solo col dito
+     sopra, quindi il "liquido" non si vedeva mai */
+  gl.uniform1f(glassProg.u.uLensLift, 0.38 + 0.62 * pressureV);
+
+  /* foglio */
+  const sf = sheetFrame();
+  gl.uniform4f(glassProg.u.uSheet, sf.box.x * DPR, sf.box.y * DPR, sf.box.w * DPR, sf.box.h * DPR);
+  gl.uniform1f(glassProg.u.uSheetRadius, sf.radius * DPR);
+  const sheetAlpha = Math.max(sf.glassAlpha, smoothstep((sheetProgress - 0.70) / 0.25));
+  gl.uniform1f(glassProg.u.uSheetAlpha, sheetAlpha);
+  gl.uniform1f(glassProg.u.uSheetDark, dark);
+
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  /* --- contenuto DOM del foglio, stessa geometria --- */
+  const b = sf.box;
+  sheetEl.style.left = b.x + 'px';
+  sheetEl.style.top = b.y + 'px';
+  sheetEl.style.width = b.w + 'px';
+  sheetEl.style.height = b.h + 'px';
+  sheetEl.style.borderRadius = Math.max(2, sf.radius) + 'px';
+
+  const artSize = Math.min(b.w * 0.52, b.h * 0.5);
+  sheetArt.style.width = artSize + 'px';
+  sheetArt.style.height = artSize + 'px';
+  sheetArt.style.left = (b.w - artSize) / 2 + 'px';
+  sheetArt.style.top = (b.h * 0.24) + 'px';
+  sheetArt.style.opacity = String(clamp01(1 - sheetProgress * 2.2));
+
+  sheetMeta.style.left = '0px';
+  sheetMeta.style.top = (b.h * 0.24 + artSize + 22) + 'px';
+  sheetMeta.style.width = b.w + 'px';
+  sheetMeta.style.opacity = String(clamp01(1 - sheetProgress * 2));
+
+  sheetMini.style.opacity = String(sf.metaAlpha);
+  sheetGrabber.style.opacity = String(clamp01(1 - sheetProgress * 3));
+
+  requestAnimationFrame(frame);
+}
+
+/* -------------------------------------------------------------------- boot */
+
+function start() {
+  if (!sceneProg || !glassProg) return;
+  resize();
+  measure();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', () => { resize(); measure(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+/* hook di debug: disegna un fotogramma a richiesta (usato anche per i test) */
+state.frame = frame;
+state.resize = resize;
+requestAnimationFrame(() => { start(); state.ready = true; });
+</script>
+</body>
+</html>

@@ -44,13 +44,41 @@ function _apply(px, py) {
         const uy = (py - gy) / gh;
         if (sample === null)
             sample = `${ux.toFixed(2)},${uy.toFixed(2)}`;
-        const near = ux > -MARGIN && ux < 1 + MARGIN &&
+        // The dock and the Control Centre are monitor-sized actors whose real
+        // glass body is only a small rect inside them: only light the body, or
+        // any pointer movement anywhere would repaint them at 30 Hz.
+        let overBody = true;
+        const geo = glass._renderer?.geometry;
+        const rect = geo?.rect;
+        const res = glass._renderer?.getResolution?.();
+        if (rect && rect[2] > 0 && rect[3] > 0 && res && res[0] >= 1 && res[1] >= 1) {
+            const kx = gw / res[0];
+            const ky = gh / res[1];
+            const bx0 = gx + rect[0] * kx;
+            const by0 = gy + rect[1] * ky;
+            const bx1 = bx0 + rect[2] * kx;
+            const by1 = by0 + rect[3] * ky;
+            // The highlight reaches RADIUS_PX shader pixels out from the body:
+            // keep following the pointer over that whole band, or the light
+            // freezes and jumps when it enters or leaves the pad.
+            const pad = RADIUS_PX * Math.max(kx, ky) + 24;
+            overBody = px >= bx0 - pad && px <= bx1 + pad &&
+                py >= by0 - pad && py <= by1 + pad;
+        }
+        const near = overBody && ux > -MARGIN && ux < 1 + MARGIN &&
             uy > -MARGIN && uy < 1 + MARGIN;
         const wasNear = glass._cursorNear === true;
         glass._cursorNear = near;
         // Far away and already faded out: there is nothing to redraw there.
         if (!near && !wasNear)
             return;
+        // Leaving the reach: move the light off the glass and repaint once, so
+        // no stale highlight stays on the rim.
+        if (!near) {
+            glass.setCursorLight(-10.0, -10.0, RADIUS_PX);
+            touched++;
+            return;
+        }
         glass.setCursorLight(ux, uy, RADIUS_PX);
         touched++;
     });

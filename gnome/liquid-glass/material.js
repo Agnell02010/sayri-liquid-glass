@@ -28,6 +28,8 @@ export class MaterialSettings {
         // Rim, specular and sheen highlights. Application windows turn them off
         // and keep only the drop shadow and the inner AO.
         this._uniforms.set('surface_light_enabled', 1.0);
+        // Mac rim is off until the Mac style turns it on (uniforms.js).
+        this._uniforms.set('mac_rim', 0.0);
         // Application windows turn continuous corners off to match the window.
         this._uniforms.set('corner_smoothing_enabled', 1.0);
         // Where the glass sits inside the actor, which for the UI glass covers
@@ -57,6 +59,8 @@ export class MaterialSettings {
         this._uniforms.set('cursor_y', -10.0);
         this._uniforms.set('cursor_radius', 170.0);
         this._uniforms.set('cursor_light', 0.0);
+        // The rim tilt timer writes the real value (rimTilt.js).
+        this._uniforms.set('rim_tilt_deg', 0.0);
         this._settingsIds = [];
         if (this._settings) {
             this._bindSettings();

@@ -1,0 +1,19 @@
+name: drizl
+description: Clone demo di DrizL Music — geometria misurata sull'app reale.
+publish_to: 'none'
+version: 2.0.0+43
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  audioplayers: ^6.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

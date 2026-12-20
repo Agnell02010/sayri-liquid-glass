@@ -16,3 +16,11 @@ plugins/
 policies.json
 .env
 *.env
+
+# artefatti di build del laboratorio Flutter
+liquid-glass-lab/flutter_app/build/
+liquid-glass-lab/flutter_app/.dart_tool/
+liquid-glass-lab/flutter_app/android/.gradle/
+liquid-glass-lab/flutter_app/android/.kotlin/
+liquid-glass-lab/flutter_app/android/local.properties
+liquid-glass-lab/flutter_app/.flutter-plugins-dependencies

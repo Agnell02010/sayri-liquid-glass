@@ -1,0 +1,2623 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DrizL">
+<meta name="description" content="DrizL Music — clone demo con liquid glass">
+<title>DrizL Music</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%; background: #000; overflow: hidden;
+  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif;
+  overscroll-behavior: none;
+}
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#bg { z-index: 0; }
+#gl { z-index: 1; }
+#fg { z-index: 2; touch-action: none; cursor: pointer; }
+/* tastiera vera per il campo di ricerca: invisibile ma focalizzabile */
+#kb {
+  position: fixed; left: 0; bottom: 0; width: 1px; height: 1px;
+  opacity: 0; border: 0; outline: 0; background: transparent;
+  color: transparent; caret-color: transparent; font-size: 16px;
+  z-index: 3; pointer-events: none;
+}
+#kb:focus { pointer-events: auto; }
+
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="gl"></canvas>
+<canvas id="fg"></canvas>
+<input id="kb" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Cerca">
+<script>
+/* DrizL Music — catalogo demo (dati fittizi, struttura identica all'app) */
+
+const TRACKS = [
+  { id: 't1',  title: 'Neon Sul Tavolo',   artist: 'Lume',       album: 'Estate Fredda',   dur: 204, bpm: 96,  root: 57, prog: [0, 5, 3, 4], hue: 318, plays: '48M',  year: 2025, mood: 'Energia' },
+  { id: 't2',  title: 'Mezzanotte a Milano', artist: 'Sera Nove', album: 'Notturno',       dur: 231, bpm: 88,  root: 55, prog: [0, 3, 5, 4], hue: 210, plays: '12M',  year: 2024, mood: 'Chill' },
+  { id: 't3',  title: 'Glass Heart',        artist: 'NOVA',       album: 'Prism',           dur: 189, bpm: 104, root: 60, prog: [0, 4, 5, 3], hue: 268, plays: '96M',  year: 2025, mood: 'Energia' },
+  { id: 't4',  title: 'Ruggine',            artist: 'Cassa Nera', album: 'Ferro',           dur: 246, bpm: 76,  root: 50, prog: [0, 5, 2, 4], hue: 20,  plays: '7,4M', year: 2023, mood: 'Malinconia' },
+  { id: 't5',  title: 'Ultraviolet',        artist: 'Marea',      album: 'Onde Lunghe',     dur: 218, bpm: 112, root: 62, prog: [0, 3, 4, 5], hue: 292, plays: '31M',  year: 2026, mood: 'Focus' },
+  { id: 't6',  title: 'Non Chiamarmi',      artist: 'Sofia Riva', album: 'Fuori Orario',    dur: 197, bpm: 92,  root: 58, prog: [0, 4, 3, 5], hue: 348, plays: '54M',  year: 2025, mood: 'Romantico' },
+  { id: 't7',  title: 'Paper Planes',       artist: 'Kite',       album: 'Aria',            dur: 176, bpm: 120, root: 64, prog: [0, 5, 4, 3], hue: 186, plays: '3,2M', year: 2024, mood: 'Commutare' },
+  { id: 't8',  title: 'Onde',               artist: 'Lume',       album: 'Estate Fredda',   dur: 252, bpm: 84,  root: 53, prog: [0, 2, 5, 3], hue: 232, plays: '22M',  year: 2025, mood: 'Chill' },
+  { id: 't9',  title: 'Slow Burn',          artist: 'NOVA',       album: 'Prism',           dur: 208, bpm: 98,  root: 56, prog: [0, 3, 5, 2], hue: 12,  plays: '18M',  year: 2025, mood: 'Energia' },
+  { id: 't10', title: 'La Città Dorme',     artist: 'Cassa Nera', album: 'Ferro',           dur: 263, bpm: 72,  root: 48, prog: [0, 5, 4, 2], hue: 154, plays: '9,8M', year: 2023, mood: 'Focus' }
+];
+
+const ALBUMS = [
+  { id: 'a1', title: 'Estate Fredda',   artist: 'Lume',       tracks: ['t1', 't8'],  hue: 318, year: 2025 },
+  { id: 'a2', title: 'Prism',           artist: 'NOVA',       tracks: ['t3', 't9'],  hue: 268, year: 2025 },
+  { id: 'a3', title: 'Ferro',           artist: 'Cassa Nera', tracks: ['t4', 't10'], hue: 20,  year: 2023 },
+  { id: 'a4', title: 'Onde Lunghe',     artist: 'Marea',      tracks: ['t5'],        hue: 292, year: 2026 },
+  { id: 'a5', title: 'Fuori Orario',    artist: 'Sofia Riva', tracks: ['t6'],        hue: 348, year: 2025 },
+  { id: 'a6', title: 'Notturno',        artist: 'Sera Nove',  tracks: ['t2'],        hue: 210, year: 2024 }
+];
+
+const PLAYLISTS = [
+  { id: 'p1', title: 'Brani che ti piacciono', sub: '128 brani', tracks: ['t1', 't3', 't6', 't5'], hue: 340, kind: 'liked' },
+  { id: 'p2', title: 'Mix del lunedì',         sub: 'Playlist',  tracks: ['t2', 't7', 't9'],        hue: 190, kind: 'playlist' },
+  { id: 'p3', title: 'Notte fonda',            sub: '24 brani',  tracks: ['t4', 't10', 't2'],       hue: 258, kind: 'playlist' },
+  { id: 'p4', title: 'Corsa',                  sub: 'Playlist',  tracks: ['t7', 't9', 't1'],        hue: 30,  kind: 'playlist' }
+];
+
+const CHIPS = ['Tutto', 'Energia', 'Chill', 'Focus', 'Romantico', 'Malinconia', 'Commutare'];
+
+/* righe "mescolate per te" e sezioni della home */
+const SHELVES = [
+  { key: 'recent',  title: 'Ascolta di nuovo',   items: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'] },
+  { key: 'mix',     title: 'Mescolati per te',   items: ['p2', 'p3', 'p4', 'p1'] },
+  { key: 'albums',  title: 'Album per te',       items: ['a5', 'a6', 'a4', 'a3'] }
+];
+
+const GENRES = [
+  { title: 'Novità',      hue: 214 }, { title: 'Classifiche', hue: 340 },
+  { title: 'Mood',        hue: 268 }, { title: 'Generi',      hue: 150 },
+  { title: 'Podcast',     hue: 24  }, { title: 'Dal vivo',    hue: 300 }
+];
+
+const CHART = ['t3', 't6', 't1', 't5', 't2', 't9'];
+
+
+/* ------------------------------------------------------------------ audio
+   Motore di riproduzione reale: sintesi procedurale Web Audio.
+   Ogni brano ha tonalità, tempo e giro armonico propri, quindi suona
+   diverso e la posizione/seek/durata sono reali. Nessun file esterno. */
+
+const Audio_ = (() => {
+  let ctx = null, master = null, comp = null, analyser = null, verb = null, verbGain = null;
+  let noise = null;
+  let trackIdx = 0, playing = false, offset = 0, baseTime = 0, volume = 0.85;
+  let timer = null, nextStep = 0, nextTime = 0, active = [];
+  let onEnd = null;
+
+  const stepDur = () => 60 / TRACKS[trackIdx].bpm / 2;   /* ottavi */
+  const MINOR = [0, 2, 3, 5, 7, 8, 10];
+
+  function ensure() {
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+    comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 5;
+    comp.attack.value = 0.004; comp.release.value = 0.22;
+    master = ctx.createGain(); master.gain.value = volume;
+    analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.72;
+    /* riverbero a convoluzione con impulsione sintetica */
+    verb = ctx.createConvolver();
+    const len = Math.floor(ctx.sampleRate * 2.4);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+    }
+    verb.buffer = buf;
+    verbGain = ctx.createGain(); verbGain.gain.value = 0.34;
+    master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+    verb.connect(verbGain); verbGain.connect(comp);
+    /* rumore per charleston e rullante */
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const nd = noise.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    return ctx;
+  }
+
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+  function env(node, t, a, d, peak, sus) {
+    const g = node.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(0.0001, t);
+    g.linearRampToValueAtTime(peak, t + a);
+    g.exponentialRampToValueAtTime(Math.max(0.0001, sus), t + a + d);
+    return node;
+  }
+  function out(node, pan, wet) {
+    let n = node;
+    if (pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; }
+    n.connect(master);
+    if (wet) { const s = ctx.createGain(); s.gain.value = wet; n.connect(s); s.connect(verb); }
+    return n;
+  }
+  function now() { return ctx ? ctx.currentTime : 0; }
+
+  /* ------------------------------------------------------------- voci */
+  function kick(t, vel) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
+    env(g, t, 0.002, 0.24, vel, 0.0001);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + 0.3);
+  }
+  function snare(t, vel) {
+    const s = ctx.createBufferSource(); s.buffer = noise;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.7;
+    const g = ctx.createGain(); env(g, t, 0.001, 0.16, vel * 0.5, 0.0001);
+    s.connect(f); f.connect(g); out(g, 0.05, 0.28);
+    s.start(t); s.stop(t + 0.2);
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 190;
+    const g2 = ctx.createGain(); env(g2, t, 0.001, 0.09, vel * 0.16, 0.0001);
+    o.connect(g2); g2.connect(master); o.start(t); o.stop(t + 0.15);
+  }
+  function hat(t, vel, open) {
+    const s = ctx.createBufferSource(); s.buffer = noise;
+    const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7200;
+    const g = ctx.createGain(); env(g, t, 0.001, open ? 0.22 : 0.045, vel * 0.14, 0.0001);
+    s.connect(f); f.connect(g); out(g, -0.22, 0.1);
+    s.start(t); s.stop(t + 0.3);
+  }
+  function bass(t, midi, dur, vel) {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.value = mtof(midi);
+    o2.type = 'sine'; o2.frequency.value = mtof(midi - 12);
+    f.type = 'lowpass'; f.frequency.value = 340; f.Q.value = 1.1;
+    env(g, t, 0.008, dur * 0.55, vel, 0.0001);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+    o.start(t); o2.start(t); o.stop(t + dur + 0.1); o2.stop(t + dur + 0.1);
+  }
+  function pad(t, midis, dur, vel, hue) {
+    midis.forEach((m, i) => {
+      for (let k = 0; k < 2; k++) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+        o.type = k ? 'sawtooth' : 'triangle';
+        o.frequency.value = mtof(m) * (k ? 1.003 : 0.997);
+        f.type = 'lowpass'; f.frequency.value = 900 + hue * 1.4; f.Q.value = 0.6;
+        const gg = g.gain;
+        gg.setValueAtTime(0.0001, t);
+        gg.linearRampToValueAtTime(vel, t + dur * 0.35);
+        gg.exponentialRampToValueAtTime(0.0001, t + dur * 1.05);
+        o.connect(f); f.connect(g); out(g, (i - 1) * 0.45, 0.5);
+        o.start(t); o.stop(t + dur * 1.1);
+      }
+    });
+  }
+  function pluck(t, midi, vel, pan) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'square'; o.frequency.value = mtof(midi);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(3200, t);
+    f.frequency.exponentialRampToValueAtTime(700, t + 0.24);
+    f.Q.value = 3;
+    env(g, t, 0.004, 0.3, vel, 0.0001);
+    o.connect(f); f.connect(g); out(g, pan, 0.42);
+    o.start(t); o.stop(t + 0.4);
+  }
+
+  /* --------------------------------------------------------- partitura */
+  function chordAt(prog, bar) {
+    const tr = TRACKS[trackIdx];
+    const deg = prog[bar % prog.length];
+    const root = tr.root + deg;
+    const third = deg === 2 || deg === 5 || deg === 3 ? 3 : 4;
+    return [root, root + third, root + 7, root + 12];
+  }
+
+  function playStep(i, t) {
+    const tr = TRACKS[trackIdx];
+    const bar = Math.floor(i / 8) % tr.prog.length;
+    const s = i % 8;
+    const ch = chordAt(tr.prog, bar);
+    const seed = (tr.root * 7 + tr.bpm + i * 13) % 97;
+
+    if (s === 0) {
+      pad(t, [ch[0], ch[1], ch[2]], stepDur() * 8, 0.055, tr.hue);
+      const notes = [];
+      for (let k = 0; k < 4; k++) {
+        const cand = MINOR[(seed + k * 3) % 7] + tr.root + 12;
+        notes.push(cand);
+      }
+      notes.forEach((n, k) => pluck(t + k * stepDur() * 2, n, 0.055, k % 2 ? 0.35 : -0.35));
+    }
+    if (s === 0 || s === 3 || s === 6) bass(t, ch[0] - 12, stepDur() * (s === 6 ? 1.8 : 1.4), s === 0 ? 0.26 : 0.18);
+    if (s === 0 || s === 6) kick(t, 0.9);
+    if (s === 3 && (i / 8) % 2 === 1) kick(t, 0.55);
+    if (s === 4 || s === 7) snare(t, 0.75);
+    if (s % 2 === 1) hat(t, s === 7 ? 0.5 : 0.32, s === 3);
+    if (s === 5 && seed % 3 === 0) pluck(t, ch[2] + 12, 0.05, 0.3);
+  }
+
+  function scheduler() {
+    const look = 0.28;
+    while (nextTime < now() + look) {
+      const tr = TRACKS[trackIdx];
+      const pos = (nextTime - baseTime);
+      if (pos > tr.dur) { stopVoices(); playing = false; offset = 0; if (onEnd) onEnd(); return; }
+      if (nextTime >= now() - 0.02) playStep(nextStep, nextTime);
+      nextStep++;
+      nextTime += stepDur();
+    }
+  }
+  function stopVoices() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function start() {
+    ensure();
+    if (ctx.state === 'suspended') ctx.resume();
+    playing = true;
+    /* baseTime = istante del contesto in cui la posizione vale 0 */
+    baseTime = now() - offset;
+    nextStep = Math.max(0, Math.floor(offset / stepDur()));
+    nextTime = baseTime + nextStep * stepDur();
+    stopVoices();
+    timer = setInterval(scheduler, 45);
+    scheduler();
+  }
+
+  return {
+    get playing() { return playing; },
+    get index() { return trackIdx; },
+    get ctx() { return ctx; },
+    get analyser() { return analyser; },
+    set onEnd(fn) { onEnd = fn; },
+    ready() { ensure(); return ctx.state; },
+
+    load(i, autoplay) {
+      trackIdx = (i + TRACKS.length) % TRACKS.length;
+      offset = 0; baseTime = now();
+      if (playing) { stopVoices(); playing = false; }
+      if (autoplay !== false) this.play();
+      return TRACKS[trackIdx];
+    },
+    play() { if (!playing) start(); },
+    pause() {
+      if (!playing) return;
+      offset = Math.min(this.position(), TRACKS[trackIdx].dur);
+      playing = false; stopVoices();
+    },
+    toggle() { playing ? this.pause() : this.play(); return playing; },
+    seek(sec) {
+      const d = TRACKS[trackIdx].dur;
+      offset = Math.max(0, Math.min(d - 0.4, sec));
+      if (playing) { stopVoices(); playing = false; start(); }
+    },
+    next() { this.load(trackIdx + 1, true); },
+    prev() { this.seek(0); },
+    position() {
+      if (!playing) return Math.max(0, Math.min(TRACKS[trackIdx].dur, offset));
+      return Math.max(0, Math.min(TRACKS[trackIdx].dur, now() - baseTime));
+    },
+    duration() { return TRACKS[trackIdx].dur; },
+    setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master) master.gain.value = volume; },
+    getVolume() { return volume; },
+    spectrum(buf) {
+      if (!analyser) return false;
+      analyser.getByteFrequencyData(buf);
+      return true;
+    }
+  };
+})();
+
+
+/* ---------------------------------------------------------------- viewport
+   L'app è disegnata su una griglia logica di 411.4 dp (larghezza misurata sul
+   telefono con `wm size` 1080px / density 420). Su desktop la colonna resta
+   centrata, così il confronto 1:1 col telefono è possibile. */
+let VW = 411.4, VH = 911, S = 1, DPR = Math.min(window.devicePixelRatio || 1, 3), APPX = 0;
+const px = (v) => APPX + v * S;
+const dp = (v) => (v - APPX) / S;
+
+/* ------------------------------------------------------------------- glass
+   Pipeline identica a quella già verificata: pass geometria in una texture
+   (normale + spessore + copertura), poi lo shader XAPK verbatim campiona il
+   fondale e rifrange. La copia a schermo avviene con blitFramebuffer. */
+
+const Glass = (() => {
+  const errors = [];
+  const RENDER_FRAG = `#version 300 es
+precision mediump float;
+precision highp int;
+
+float _5182 = 0.0;
+vec4 _5183 = vec4(0.0);
+
+uniform highp sampler2D uBackgroundTexture;
+uniform highp vec4 uBackgroundFallback;
+uniform highp vec4 uFrost;
+uniform highp vec4 uOpticalProps;
+uniform highp vec3 uLightConfig;
+uniform highp vec2 uSize;
+uniform highp vec2 uCaptureOffset;
+uniform highp vec2 uGeometryOffset;
+uniform highp vec2 uGeometrySize;
+uniform highp sampler2D uGeometryTexture;
+uniform highp float uLensModel;
+uniform highp vec4 uEdgeConfig;
+uniform highp float uPinchStrength;
+uniform highp vec3 uRimConfig;
+uniform highp vec4 uGlassColor;
+uniform highp float uBodyMode;
+uniform highp float uWhitenGated;
+uniform highp float uWhiten;
+uniform highp float uBodyShade;
+uniform highp vec2 uLightDirection;
+uniform highp float uTouchIntensity;
+uniform highp vec2 uTouchPosition;
+uniform highp float uPlatformViewMode;
+
+in highp vec2 _fragCoord;
+layout(location = 0) out highp vec4 fragColor;
+
+void main()
+{
+    highp vec2 _753 = vec2(1.0) / uSize;
+    highp vec2 _758 = _fragCoord + uCaptureOffset;
+    highp vec2 _760 = _758 * _753;
+    highp vec2 _772 = clamp((_fragCoord - uGeometryOffset) / uGeometrySize, vec2(0.0), vec2(1.0));
+    highp vec4 _777 = texture(uGeometryTexture, _772);
+    highp float _779 = _777.w;
+    if (_779 < 0.00999999977648258209228515625)
+    {
+        fragColor = vec4(0.0);
+    }
+    else
+    {
+        highp vec2 _2724 = _777.xy * 2.0;
+        highp vec2 _2726 = _2724 - vec2(1.0);
+        highp float _795 = dot(_2726, _2726);
+        highp float _800 = sqrt(max(0.0, 1.0 - _795));
+        highp float _804 = _2726.x;
+        highp float _2731 = _777.z;
+        highp float _2737 = sqrt(max(0.0, _2731 * (2.0 - _2731)));
+        highp float _815 = uOpticalProps.z * 8.0;
+        bool _818 = uLensModel > 0.5;
+        highp vec2 _4910 = vec2(0.0);
+        if (_818)
+        {
+            _4910 = (((vec2(1.0) - _2724) * (uOpticalProps.x - 1.0)) * length(_2726)) * _815;
+        }
+        else
+        {
+            highp vec3 _844 = refract(vec3(0.0, 0.0, -1.0), vec3(_804, _2726.y, _800), 1.0 / max(uOpticalProps.x, 0.001000000047497451305389404296875));
+            _4910 = _844.xy * (((_2737 * uOpticalProps.z) + _815) / max(0.001000000047497451305389404296875, abs(_844.z)));
+        }
+        highp vec2 _861 = _4910 * uOpticalProps.w;
+        highp float _868 = 0.5 * min(uGeometrySize.x, uGeometrySize.y);
+        highp float _871 = length(_861);
+        highp vec2 _4911 = vec2(0.0);
+        if (_871 > _868)
+        {
+            _4911 = _861 * (_868 / _871);
+        }
+        else
+        {
+            _4911 = _861;
+        }
+        highp float _888 = _2731 * uOpticalProps.z;
+        highp float _901 = max(0.100000001490116119384765625, uEdgeConfig.z);
+        highp float _905 = 3.0 * _901;
+        highp float _909 = _888 / _905;
+        highp float _913 = _901 * 144.0;
+        highp float _916 = step(_913, uGeometrySize.y);
+        bool _924 = uPinchStrength > 0.001000000047497451305389404296875;
+        highp vec2 _4912 = vec2(0.0);
+        highp float _4962 = 0.0;
+        highp vec2 _4977 = vec2(0.0);
+        if (_818 && _924)
+        {
+            highp vec2 _4913 = vec2(0.0);
+            highp float _4963 = 0.0;
+            highp vec2 _4978 = vec2(0.0);
+            if (_916 < 0.5)
+            {
+                _4978 = vec2(0.0);
+                _4963 = 0.0;
+                _4913 = mix(_4911, (((vec2(1.0) - _2724) / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05))) * (_901 * 14.40000057220458984375)) * (smoothstep(0.3499999940395355224609375, 0.75, _909) * (1.0 - smoothstep(1.14999997615814208984375, 1.75, _909))), vec2(clamp(uPinchStrength, 0.0, 1.0)));
+            }
+            else
+            {
+                highp float _970 = clamp(uPinchStrength * 2.857142925262451171875, 0.0, 1.0);
+                highp vec2 _974 = _772 - vec2(0.5);
+                highp float _981 = _974.x;
+                highp float _1008 = smoothstep(0.319999992847442626953125, 0.699999988079071044921875, clamp(1.0 - (((0.5 - abs(_981)) * uGeometrySize.x) / max(uGeometrySize.y * 0.651400029659271240234375, 1.0)), 0.0, 1.0));
+                highp float _1013 = ((1.0 - smoothstep(0.660000026226043701171875, 0.790000021457672119140625, (abs(_974) * 2.0).y)) * _1008) * _970;
+                highp vec2 _1032 = (vec2(1.0) - _2724) / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05));
+                highp vec2 _1062 = -_1032;
+                _4978 = vec2(((-((_981 >= 0.0) ? 1.0 : (-1.0))) * (_901 * 16.799999237060546875)) * (smoothstep(0.449999988079071044921875, 1.14999997615814208984375, _909) * (1.0 - smoothstep(2.599999904632568359375, 9.3999996185302734375, _909))), ((-31.1999988555908203125) * (_974.y * _901)) * (smoothstep(0.449999988079071044921875, 1.25, _909) * (1.0 - smoothstep(2.2000000476837158203125, 9.0, _909)))) * _1013;
+                _4963 = _1013;
+                _4913 = mix(_4911, ((_1032 * (vec2(3.900000095367431640625 + (1.2000000476837158203125 * _1008), 3.900000095367431640625 * _1008) * _905)) * (smoothstep(0.2199999988079071044921875, 0.550000011920928955078125, _909) * (1.0 - smoothstep(0.949999988079071044921875, 1.35000002384185791015625, _909)))) + (((vec2(_1062.x, _1062.y * 0.3499999940395355224609375) * (_901 * 7.799999713897705078125)) * (smoothstep(1.35000002384185791015625, 4.400000095367431640625, _909) * (1.0 - smoothstep(5.400000095367431640625, 7.80000019073486328125, _909)))) * _1008), vec2(_970));
+            }
+            _4977 = _4978;
+            _4962 = _4963;
+            _4912 = _4913;
+        }
+        else
+        {
+            _4977 = vec2(0.0);
+            _4962 = 0.0;
+            _4912 = _4911;
+        }
+        bool _1143 = false;
+        if (_818)
+        {
+            _1143 = uFrost.x <= 0.0;
+        }
+        else
+        {
+            _1143 = _818;
+        }
+        bool _1148 = uRimConfig.x > 0.001000000047497451305389404296875;
+        bool _1159 = false;
+        if (!_1148)
+        {
+            bool _1158 = false;
+            if (_1143)
+            {
+                _1158 = uRimConfig.y > 0.001000000047497451305389404296875;
+            }
+            else
+            {
+                _1158 = _1143;
+            }
+            _1159 = _1158;
+        }
+        else
+        {
+            _1159 = _1148;
+        }
+        highp float _4926 = 0.0;
+        highp vec2 _4941 = vec2(0.0);
+        if (_1159)
+        {
+            highp float _1174 = (1.0 - smoothstep(0.75 * _901, 2.0 * _901, _888)) * (1.0 - step(0.999000012874603271484375, _2737));
+            highp vec2 _4942 = vec2(0.0);
+            if ((_916 < 0.5) || (uPinchStrength <= 0.001000000047497451305389404296875))
+            {
+                _4942 = mix(_4912, (_2726 / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05))) * (2.5 * _901), vec2(_1174));
+            }
+            else
+            {
+                _4942 = _4912;
+            }
+            _4941 = _4942;
+            _4926 = _1174;
+        }
+        else
+        {
+            _4941 = _4912;
+            _4926 = 0.0;
+        }
+        highp vec2 _4947 = vec2(0.0);
+        if (_924)
+        {
+            highp vec2 _1205 = _772 - vec2(0.5);
+            highp vec2 _1209 = abs(_1205) * 2.0;
+            highp float _1212 = _1209.x;
+            highp float _1215 = _1212 * _1212;
+            highp float _1222 = _1209.y;
+            highp float _1225 = _1222 * _1222;
+            highp float _1240 = smoothstep(0.0, 1.0, sqrt(sqrt((_1215 * _1215) + (_1225 * _1225))));
+            highp vec2 _4930 = vec2(0.0);
+            if (_818 && (_916 > 0.5))
+            {
+                highp float _1255 = 1.0 - step(_901 * 168.0, uGeometrySize.y);
+                _4930 = vec2(0.0, (((_1205.y * (1.0 - smoothstep(0.4799999892711639404296875, 0.839999973773956298828125, clamp(1.0 - (((0.5 - abs(_1205.x)) * uGeometrySize.x) / max(uGeometrySize.y * 0.651400029659271240234375, 1.0)), 0.0, 1.0)))) * (smoothstep(mix(0.4199999868869781494140625, 0.2599999904632568359375, _1255), mix(0.7400000095367431640625, 0.660000026226043701171875, _1255), _1222) * smoothstep(1.35000002384185791015625, 5.19999980926513671875, _909))) * uPinchStrength) * ((mix(0.24500000476837158203125, 0.37999999523162841796875, _1255) * uGeometrySize.y) * _753.y)) * (1.0 - _4926);
+            }
+            else
+            {
+                highp vec2 _4931 = vec2(0.0);
+                if (_818)
+                {
+                    _4931 = ((((vec2(_1205.x, _1205.y * (1.0 - (0.319999992847442626953125 * smoothstep(0.550000011920928955078125, 0.920000016689300537109375, _1212)))) * _1240) * smoothstep(1.7999999523162841796875, 5.19999980926513671875, _909)) * uPinchStrength) * (_753 * (_901 * 46.5))) * (_779 * (1.0 - _4926));
+                }
+                else
+                {
+                    _4931 = (((_1205 * _1240) * uPinchStrength) * 0.02500000037252902984619140625) * (_779 * (1.0 - _4926));
+                }
+                _4930 = _4931;
+            }
+            _4947 = clamp(_760 + _4930, vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375));
+        }
+        else
+        {
+            _4947 = _760;
+        }
+        highp float _4934 = 0.0;
+        if (_818)
+        {
+            _4934 = _916 * clamp(uPinchStrength * 0.89999997615814208984375, 0.0, 0.36000001430511474609375);
+        }
+        else
+        {
+            _4934 = 0.0;
+        }
+        highp float _1404 = max(uOpticalProps.y, _4934);
+        bool _1407 = uFrost.x > 0.0;
+        highp vec4 _5000 = vec4(0.0);
+        if (_1407 && (_4926 <= 0.0))
+        {
+            highp vec4 _1416 = texture(uBackgroundTexture, _4947);
+            highp float _1417 = _1416.w;
+            highp float _4999 = 0.0;
+            if (uBackgroundFallback.w > 0.0)
+            {
+                _4999 = _1417 + (uBackgroundFallback.w * (1.0 - _1417));
+            }
+            else
+            {
+                _4999 = _1417;
+            }
+            _5000 = vec4(0.0, 0.0, 0.0, _4999);
+        }
+        else
+        {
+            bool _1437 = _795 < 9.9999997473787516355514526367188e-05;
+            bool _1444 = false;
+            if (_1437)
+            {
+                _1444 = dot(_4941, _4941) < 9.9999997473787516355514526367188e-05;
+            }
+            else
+            {
+                _1444 = _1437;
+            }
+            highp vec4 _5001 = vec4(0.0);
+            if (_1444)
+            {
+                highp vec2 _2759 = (_4947 * uSize) - vec2(0.5);
+                highp vec2 _2761 = fract(_2759);
+                highp vec2 _2763 = floor(_2759);
+                highp vec4 _2776 = texture(uBackgroundTexture, (_2763 + vec2(0.5)) * _753);
+                highp vec4 _2783 = texture(uBackgroundTexture, (_2763 + vec2(1.5, 0.5)) * _753);
+                highp vec4 _2790 = texture(uBackgroundTexture, (_2763 + vec2(0.5, 1.5)) * _753);
+                highp vec4 _2797 = texture(uBackgroundTexture, (_2763 + vec2(1.5)) * _753);
+                highp vec4 _2802 = vec4(_2761.x);
+                highp vec4 _2815 = mix(mix(_2776, _2783, _2802), mix(_2790, _2797, _2802), vec4(_2761.y));
+                highp vec4 _4998 = vec4(0.0);
+                if (uBackgroundFallback.w > 0.0)
+                {
+                    highp float _2826 = _2815.w;
+                    highp float _2827 = 1.0 - _2826;
+                    _4998 = vec4(_2815.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _2827), _2826 + (uBackgroundFallback.w * _2827));
+                }
+                else
+                {
+                    _4998 = _2815;
+                }
+                _5001 = _4998;
+            }
+            else
+            {
+                highp vec4 _5002 = vec4(0.0);
+                if (_1404 < 0.00999999977648258209228515625)
+                {
+                    highp vec2 _1464 = _4947 + (_4941 * _753);
+                    highp vec2 _2869 = (_1464 * uSize) - vec2(0.5);
+                    highp vec2 _2871 = fract(_2869);
+                    highp vec2 _2873 = floor(_2869);
+                    highp vec4 _2886 = texture(uBackgroundTexture, (_2873 + vec2(0.5)) * _753);
+                    highp vec4 _2893 = texture(uBackgroundTexture, (_2873 + vec2(1.5, 0.5)) * _753);
+                    highp vec4 _2900 = texture(uBackgroundTexture, (_2873 + vec2(0.5, 1.5)) * _753);
+                    highp vec4 _2907 = texture(uBackgroundTexture, (_2873 + vec2(1.5)) * _753);
+                    highp vec4 _2912 = vec4(_2871.x);
+                    highp vec4 _2925 = mix(mix(_2886, _2893, _2912), mix(_2900, _2907, _2912), vec4(_2871.y));
+                    bool _2928 = uBackgroundFallback.w > 0.0;
+                    highp vec4 _4990 = vec4(0.0);
+                    if (_2928)
+                    {
+                        highp float _2936 = _2925.w;
+                        highp float _2937 = 1.0 - _2936;
+                        _4990 = vec4(_2925.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _2937), _2936 + (uBackgroundFallback.w * _2937));
+                    }
+                    else
+                    {
+                        _4990 = _2925;
+                    }
+                    highp vec4 _5003 = vec4(0.0);
+                    if (_4926 > 0.0)
+                    {
+                        highp vec2 _1493 = ((vec2(-_2726.y, _804) / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05))) * (1.5 * _901)) * _753;
+                        highp vec2 _2979 = ((_1464 + _1493) * uSize) - vec2(0.5);
+                        highp vec2 _2981 = fract(_2979);
+                        highp vec2 _2983 = floor(_2979);
+                        highp vec4 _2996 = texture(uBackgroundTexture, (_2983 + vec2(0.5)) * _753);
+                        highp vec4 _3003 = texture(uBackgroundTexture, (_2983 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3010 = texture(uBackgroundTexture, (_2983 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3017 = texture(uBackgroundTexture, (_2983 + vec2(1.5)) * _753);
+                        highp vec4 _3022 = vec4(_2981.x);
+                        highp vec4 _3035 = mix(mix(_2996, _3003, _3022), mix(_3010, _3017, _3022), vec4(_2981.y));
+                        highp vec4 _4992 = vec4(0.0);
+                        if (_2928)
+                        {
+                            highp float _3046 = _3035.w;
+                            highp float _3047 = 1.0 - _3046;
+                            _4992 = vec4(_3035.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _3047), _3046 + (uBackgroundFallback.w * _3047));
+                        }
+                        else
+                        {
+                            _4992 = _3035;
+                        }
+                        highp vec2 _3089 = ((_1464 - _1493) * uSize) - vec2(0.5);
+                        highp vec2 _3091 = fract(_3089);
+                        highp vec2 _3093 = floor(_3089);
+                        highp vec4 _3106 = texture(uBackgroundTexture, (_3093 + vec2(0.5)) * _753);
+                        highp vec4 _3113 = texture(uBackgroundTexture, (_3093 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3120 = texture(uBackgroundTexture, (_3093 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3127 = texture(uBackgroundTexture, (_3093 + vec2(1.5)) * _753);
+                        highp vec4 _3132 = vec4(_3091.x);
+                        highp vec4 _3145 = mix(mix(_3106, _3113, _3132), mix(_3120, _3127, _3132), vec4(_3091.y));
+                        highp vec4 _4993 = vec4(0.0);
+                        if (_2928)
+                        {
+                            highp float _3156 = _3145.w;
+                            highp float _3157 = 1.0 - _3156;
+                            _4993 = vec4(_3145.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _3157), _3156 + (uBackgroundFallback.w * _3157));
+                        }
+                        else
+                        {
+                            _4993 = _3145;
+                        }
+                        _5003 = mix(_4990, (_4990 + (_4992 + _4993)) * vec4(0.3333333432674407958984375), vec4(_4926));
+                    }
+                    else
+                    {
+                        _5003 = _4990;
+                    }
+                    _5002 = _5003;
+                }
+                else
+                {
+                    highp vec4 _5004 = vec4(0.0);
+                    if (((_916 > 0.5) && _818) && _924)
+                    {
+                        highp vec2 _3199 = ((_4947 + (_4941 * _753)) * uSize) - vec2(0.5);
+                        highp vec2 _3201 = fract(_3199);
+                        highp vec2 _3203 = floor(_3199);
+                        highp vec4 _3216 = texture(uBackgroundTexture, (_3203 + vec2(0.5)) * _753);
+                        highp vec4 _3223 = texture(uBackgroundTexture, (_3203 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3230 = texture(uBackgroundTexture, (_3203 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3237 = texture(uBackgroundTexture, (_3203 + vec2(1.5)) * _753);
+                        highp vec4 _3242 = vec4(_3201.x);
+                        highp vec4 _3255 = mix(mix(_3216, _3223, _3242), mix(_3230, _3237, _3242), vec4(_3201.y));
+                        bool _3258 = uBackgroundFallback.w > 0.0;
+                        highp vec4 _4954 = vec4(0.0);
+                        if (_3258)
+                        {
+                            highp float _3266 = _3255.w;
+                            highp float _3267 = 1.0 - _3266;
+                            _4954 = vec4(_3255.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _3267), _3266 + (uBackgroundFallback.w * _3267));
+                        }
+                        else
+                        {
+                            _4954 = _3255;
+                        }
+                        highp float _1555 = (_4962 * smoothstep(0.449999988079071044921875, 1.14999997615814208984375, _909)) * (1.0 - _4926);
+                        highp vec4 _5005 = vec4(0.0);
+                        if (_1555 > 0.001000000047497451305389404296875)
+                        {
+                            highp vec4 _1581 = texture(uBackgroundTexture, clamp(((uGeometryOffset + (vec2((_772.x >= 0.5) ? 0.2599999904632568359375 : 0.7400000095367431640625, 0.180000007152557373046875) * uGeometrySize)) + uCaptureOffset) * _753, vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375)));
+                            highp vec3 _1582 = _1581.xyz;
+                            highp float _1587 = 1.0 - step(0.3499999940395355224609375, dot(_1582, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)));
+                            highp vec2 _3309 = (clamp(_760 + (_4977 * _753), vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375)) * uSize) - vec2(0.5);
+                            highp vec2 _3311 = fract(_3309);
+                            highp vec2 _3313 = floor(_3309);
+                            highp vec4 _3326 = texture(uBackgroundTexture, (_3313 + vec2(0.5)) * _753);
+                            highp vec4 _3333 = texture(uBackgroundTexture, (_3313 + vec2(1.5, 0.5)) * _753);
+                            highp vec4 _3340 = texture(uBackgroundTexture, (_3313 + vec2(0.5, 1.5)) * _753);
+                            highp vec4 _3347 = texture(uBackgroundTexture, (_3313 + vec2(1.5)) * _753);
+                            highp vec4 _3352 = vec4(_3311.x);
+                            highp vec4 _3365 = mix(mix(_3326, _3333, _3352), mix(_3340, _3347, _3352), vec4(_3311.y));
+                            highp vec4 _4983 = vec4(0.0);
+                            if (_3258)
+                            {
+                                _4983 = vec4(_3365.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3365.w)), _5182);
+                            }
+                            else
+                            {
+                                _4983 = _3365;
+                            }
+                            highp vec3 _1609 = _4983.xyz;
+                            highp float _1612 = length(_1609 - _1582);
+                            highp float _1621 = max(_4983.x, max(_4983.y, _4983.z));
+                            highp float _1632 = _1621 - min(_4983.x, min(_4983.y, _4983.z));
+                            highp float _1639 = smoothstep(0.07999999821186065673828125, 0.180000007152557373046875, _1632);
+                            highp float _1646 = max(smoothstep(0.37999999523162841796875, 0.550000011920928955078125, _1621), _1639);
+                            highp float _1673 = (_1404 * 0.7200000286102294921875) * mix(max(smoothstep(0.2199999988079071044921875, 0.4000000059604644775390625, _1612), smoothstep(0.0500000007450580596923828125, 0.14000000059604644775390625, _1632)), _1646, _1587);
+                            highp vec3 _4989 = vec3(0.0);
+                            if (_1673 > 0.00200000009499490261077880859375)
+                            {
+                                highp vec2 _3419 = (clamp(_760 + ((_4977 * (1.0 + _1673)) * _753), vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375)) * uSize) - vec2(0.5);
+                                highp vec2 _3421 = fract(_3419);
+                                highp vec2 _3423 = floor(_3419);
+                                highp vec4 _3436 = texture(uBackgroundTexture, (_3423 + vec2(0.5)) * _753);
+                                highp vec4 _3443 = texture(uBackgroundTexture, (_3423 + vec2(1.5, 0.5)) * _753);
+                                highp vec4 _3450 = texture(uBackgroundTexture, (_3423 + vec2(0.5, 1.5)) * _753);
+                                highp vec4 _3457 = texture(uBackgroundTexture, (_3423 + vec2(1.5)) * _753);
+                                highp vec4 _3462 = vec4(_3421.x);
+                                highp vec4 _3475 = mix(mix(_3436, _3443, _3462), mix(_3450, _3457, _3462), vec4(_3421.y));
+                                highp vec4 _4985 = vec4(0.0);
+                                if (_3258)
+                                {
+                                    _4985 = vec4(_3475.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3475.w)), _5182);
+                                }
+                                else
+                                {
+                                    _4985 = _3475;
+                                }
+                                highp vec2 _3529 = (clamp(_760 + ((_4977 * (1.0 - _1673)) * _753), vec2(0.001000000047497451305389404296875), vec2(0.999000012874603271484375)) * uSize) - vec2(0.5);
+                                highp vec2 _3531 = fract(_3529);
+                                highp vec2 _3533 = floor(_3529);
+                                highp vec4 _3546 = texture(uBackgroundTexture, (_3533 + vec2(0.5)) * _753);
+                                highp vec4 _3553 = texture(uBackgroundTexture, (_3533 + vec2(1.5, 0.5)) * _753);
+                                highp vec4 _3560 = texture(uBackgroundTexture, (_3533 + vec2(0.5, 1.5)) * _753);
+                                highp vec4 _3567 = texture(uBackgroundTexture, (_3533 + vec2(1.5)) * _753);
+                                highp vec4 _3572 = vec4(_3531.x);
+                                highp vec4 _3585 = mix(mix(_3546, _3553, _3572), mix(_3560, _3567, _3572), vec4(_3531.y));
+                                highp vec4 _4986 = vec4(0.0);
+                                if (_3258)
+                                {
+                                    _4986 = vec4(_3585.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3585.w)), _5182);
+                                }
+                                else
+                                {
+                                    _4986 = _3585;
+                                }
+                                highp float _1729 = mix(1.0, smoothstep(0.039999999105930328369140625, 0.119999997317790985107421875, min(dot(_4985.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)), dot(_4986.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)))), _1587);
+                                highp vec3 _4718 = _1609;
+                                _4718.x = mix(_4983.x, _4985.x, _1729);
+                                _4718.z = mix(_4983.z, _4986.z, _1729);
+                                _4989 = _4718;
+                            }
+                            else
+                            {
+                                _4989 = _1609;
+                            }
+                            _5005 = vec4(mix(_4954.xyz, _4989, vec3(mix(max(smoothstep(0.23999999463558197021484375, 0.4199999868869781494140625, _1612), _1639), _1646 * smoothstep(0.0500000007450580596923828125, 0.119999997317790985107421875, dot(_4954.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))), _1587) * _1555)), _4954.w);
+                        }
+                        else
+                        {
+                            _5005 = _4954;
+                        }
+                        _5004 = _5005;
+                    }
+                    else
+                    {
+                        highp vec2 _3639 = ((_4947 + (_4941 * _753)) * uSize) - vec2(0.5);
+                        highp vec2 _3641 = fract(_3639);
+                        highp vec2 _3643 = floor(_3639);
+                        highp vec4 _3656 = texture(uBackgroundTexture, (_3643 + vec2(0.5)) * _753);
+                        highp vec4 _3663 = texture(uBackgroundTexture, (_3643 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3670 = texture(uBackgroundTexture, (_3643 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3677 = texture(uBackgroundTexture, (_3643 + vec2(1.5)) * _753);
+                        highp vec4 _3682 = vec4(_3641.x);
+                        highp vec4 _3695 = mix(mix(_3656, _3663, _3682), mix(_3670, _3677, _3682), vec4(_3641.y));
+                        bool _3698 = uBackgroundFallback.w > 0.0;
+                        highp vec4 _4949 = vec4(0.0);
+                        if (_3698)
+                        {
+                            highp float _3706 = _3695.w;
+                            highp float _3707 = 1.0 - _3706;
+                            _4949 = vec4(_5182, (_3695.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * _3707)).y, _5182, _3706 + (uBackgroundFallback.w * _3707));
+                        }
+                        else
+                        {
+                            _4949 = _3695;
+                        }
+                        highp vec2 _1784 = _4941 * (_1404 * 0.5);
+                        highp vec2 _3749 = ((_4947 + ((_4941 + _1784) * _753)) * uSize) - vec2(0.5);
+                        highp vec2 _3751 = fract(_3749);
+                        highp vec2 _3753 = floor(_3749);
+                        highp vec4 _3766 = texture(uBackgroundTexture, (_3753 + vec2(0.5)) * _753);
+                        highp vec4 _3773 = texture(uBackgroundTexture, (_3753 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3780 = texture(uBackgroundTexture, (_3753 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3787 = texture(uBackgroundTexture, (_3753 + vec2(1.5)) * _753);
+                        highp vec4 _3792 = vec4(_3751.x);
+                        highp vec4 _3805 = mix(mix(_3766, _3773, _3792), mix(_3780, _3787, _3792), vec4(_3751.y));
+                        highp vec4 _4952 = vec4(0.0);
+                        if (_3698)
+                        {
+                            _4952 = vec4((_3805.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3805.w))).x, _5182, _5182, _5182);
+                        }
+                        else
+                        {
+                            _4952 = _3805;
+                        }
+                        highp vec2 _3859 = ((_4947 + ((_4941 - _1784) * _753)) * uSize) - vec2(0.5);
+                        highp vec2 _3861 = fract(_3859);
+                        highp vec2 _3863 = floor(_3859);
+                        highp vec4 _3876 = texture(uBackgroundTexture, (_3863 + vec2(0.5)) * _753);
+                        highp vec4 _3883 = texture(uBackgroundTexture, (_3863 + vec2(1.5, 0.5)) * _753);
+                        highp vec4 _3890 = texture(uBackgroundTexture, (_3863 + vec2(0.5, 1.5)) * _753);
+                        highp vec4 _3897 = texture(uBackgroundTexture, (_3863 + vec2(1.5)) * _753);
+                        highp vec4 _3902 = vec4(_3861.x);
+                        highp vec4 _3915 = mix(mix(_3876, _3883, _3902), mix(_3890, _3897, _3902), vec4(_3861.y));
+                        highp vec4 _4953 = vec4(0.0);
+                        if (_3698)
+                        {
+                            _4953 = vec4(_5182, _5182, (_3915.xyz + ((uBackgroundFallback.xyz * uBackgroundFallback.w) * (1.0 - _3915.w))).z, _5182);
+                        }
+                        else
+                        {
+                            _4953 = _3915;
+                        }
+                        _5004 = vec4(_4952.x, _4949.y, _4953.z, _4949.w);
+                    }
+                    _5002 = _5004;
+                }
+                _5001 = _5002;
+            }
+            _5000 = _5001;
+        }
+        highp vec4 _5039 = vec4(0.0);
+        if (_5000.w > 0.001000000047497451305389404296875)
+        {
+            highp vec3 _1839 = _5000.xyz / vec3(_5000.w);
+            highp vec4 _4771 = _5000;
+            _4771.x = _1839.x;
+            _4771.y = _1839.y;
+            _4771.z = _1839.z;
+            _5039 = _4771;
+        }
+        else
+        {
+            _5039 = _5000;
+        }
+        highp vec4 _5080 = vec4(0.0);
+        if (_1407)
+        {
+            highp vec2 _1856 = _758 + _4912;
+            highp vec2 _1876 = _758 - ((_2726 / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05))) * max(0.0, (4.0 * _901) - _888));
+            highp vec3 _5035 = vec3(0.0);
+            do
+            {
+                highp vec2 _3999 = floor(_1876);
+                highp float _4001 = _3999.y;
+                highp float _4006 = _4001 - mod(_4001 + 1.0, 2.0);
+                highp float _4015 = _3999.x;
+                highp vec4 _4272 = texture(uBackgroundTexture, (vec2(_4015, _4006) + vec2(0.5)) * _753);
+                highp float _4274 = _4272.w;
+                highp vec3 _5006 = vec3(0.0);
+                if (_4274 > 0.001000000047497451305389404296875)
+                {
+                    _5006 = _4272.xyz / vec3(_4274);
+                }
+                else
+                {
+                    _5006 = _4272.xyz;
+                }
+                highp vec4 _4300 = texture(uBackgroundTexture, (vec2(_4015, _4006 + 2.0) + vec2(0.5)) * _753);
+                highp float _4302 = _4300.w;
+                highp vec3 _5007 = vec3(0.0);
+                if (_4302 > 0.001000000047497451305389404296875)
+                {
+                    _5007 = _4300.xyz / vec3(_4302);
+                }
+                else
+                {
+                    _5007 = _4300.xyz;
+                }
+                highp vec3 _4029 = mix(_5006, _5007, vec3(clamp((_1876.y - (_4006 + 0.5)) * 0.5, 0.0, 1.0)));
+                if (uFrost.x >= 1.0)
+                {
+                    _5035 = _4029;
+                    break;
+                }
+                highp float _4038 = max(uFrost.z, 0.300000011920928955078125);
+                highp vec2 _4040 = floor(_1856);
+                highp float _4042 = _4040.y;
+                highp float _4046 = _4042 - mod(_4042, 2.0);
+                highp float _4051 = 1.0 / ((2.0 * _4038) * _4038);
+                highp float _3966[9] = float[](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+                for (int _5008 = 0; _5008 < 9; )
+                {
+                    highp float _4066 = ((_4040.x + float(_5008 - 4)) + 0.5) - _1856.x;
+                    _3966[_5008] = exp(((-_4066) * _4066) * _4051);
+                    _5008++;
+                    continue;
+                }
+                highp float _4082 = uFrost.w - 1.0;
+                highp vec3 _5021 = vec3(0.0);
+                highp float _5023 = 0.0;
+                if (uFrost.z <= 0.300000011920928955078125)
+                {
+                    highp vec3 _5022 = vec3(0.0);
+                    highp float _5024 = 0.0;
+                    _5024 = 0.0;
+                    _5022 = vec3(0.0);
+                    highp vec3 _5032 = vec3(0.0);
+                    highp float _5034 = 0.0;
+                    for (int _5020 = 0; _5020 <= 1; _5024 = _5034, _5022 = _5032, _5020++)
+                    {
+                        highp float _4096 = _4046 + (2.0 * float(_5020));
+                        highp float _4101 = (_4096 + 0.5) - _1856.y;
+                        highp float _4108 = exp(((-_4101) * _4101) * _4051);
+                        _5034 = _5024;
+                        _5032 = _5022;
+                        highp vec3 _4140 = vec3(0.0);
+                        highp float _4143 = 0.0;
+                        for (int _5027 = 3; _5027 <= 5; _5034 = _4143, _5032 = _4140, _5027++)
+                        {
+                            highp vec4 _4328 = texture(uBackgroundTexture, (vec2(_4040.x + float(_5027 - 4), _4096) + vec2(0.5)) * _753);
+                            highp float _4330 = _4328.w;
+                            highp vec3 _5029 = vec3(0.0);
+                            if (_4330 > 0.001000000047497451305389404296875)
+                            {
+                                _5029 = _4328.xyz / vec3(_4330);
+                            }
+                            else
+                            {
+                                _5029 = _4328.xyz;
+                            }
+                            highp float _4135 = (_4108 * _3966[_5027]) * (1.0 + (_4082 * dot(_5029, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))));
+                            _4140 = _5032 + (_5029 * _4135);
+                            _4143 = _5034 + _4135;
+                        }
+                    }
+                    _5023 = _5024;
+                    _5021 = _5022;
+                }
+                else
+                {
+                    highp vec3 _5016 = vec3(0.0);
+                    highp float _5019 = 0.0;
+                    _5019 = 0.0;
+                    _5016 = vec3(0.0);
+                    highp vec3 _5015 = vec3(0.0);
+                    highp float _5018 = 0.0;
+                    for (int _5009 = -2; _5009 <= 2; _5009++, _5019 = _5018, _5016 = _5015)
+                    {
+                        highp float _4162 = _4046 + (2.0 * float(_5009));
+                        highp float _4167 = (_4162 + 0.5) - _1856.y;
+                        highp float _4174 = exp(((-_4167) * _4167) * _4051);
+                        _5018 = _5019;
+                        _5015 = _5016;
+                        highp vec3 _4206 = vec3(0.0);
+                        highp float _4209 = 0.0;
+                        for (int _5010 = 0; _5010 < 9; _5018 = _4209, _5015 = _4206, _5010++)
+                        {
+                            highp vec4 _4356 = texture(uBackgroundTexture, (vec2(_4040.x + float(_5010 - 4), _4162) + vec2(0.5)) * _753);
+                            highp float _4358 = _4356.w;
+                            highp vec3 _5012 = vec3(0.0);
+                            if (_4358 > 0.001000000047497451305389404296875)
+                            {
+                                _5012 = _4356.xyz / vec3(_4358);
+                            }
+                            else
+                            {
+                                _5012 = _4356.xyz;
+                            }
+                            highp float _4201 = (_4174 * _3966[_5010]) * (1.0 + (_4082 * dot(_5012, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))));
+                            _4206 = _5015 + (_5012 * _4201);
+                            _4209 = _5018 + _4201;
+                        }
+                    }
+                    _5023 = _5019;
+                    _5021 = _5016;
+                }
+                highp vec3 _4223 = _5021 / vec3(max(_5023, 9.9999997473787516355514526367188e-06));
+                highp vec3 _5026 = vec3(0.0);
+                if (uFrost.y > 0.0)
+                {
+                    _5026 = max(_4223, _4029 - vec3(uFrost.y));
+                }
+                else
+                {
+                    highp vec3 _5025 = vec3(0.0);
+                    if (uFrost.y < 0.0)
+                    {
+                        _5025 = min(_4223, _4029 - vec3(uFrost.y));
+                    }
+                    else
+                    {
+                        _5025 = _4223;
+                    }
+                    _5026 = _5025;
+                }
+                _5035 = mix(_5026, _4029, vec3(clamp(uFrost.x, 0.0, 1.0)));
+                break;
+            } while(false);
+            _5080 = vec4(mix(_5035, _5039.xyz, vec3(_4926)), step(0.001000000047497451305389404296875, _5039.w));
+        }
+        else
+        {
+            _5080 = _5039;
+        }
+        highp vec3 _4385 = vec3(0.0);
+        highp vec3 _4387 = vec3(0.0);
+        highp float _1905 = 1.0 - _4926;
+        highp vec4 _5081 = vec4(0.0);
+        do
+        {
+            _4385 = _5080.xyz;
+            _4387 = uGlassColor.xyz;
+            highp vec3 _4390 = vec3(uGlassColor.w * _1905);
+            highp vec3 _4391 = mix(_4385, _4387, _4390);
+            if (uBodyMode > 0.5)
+            {
+                _5081 = vec4(_4391, _5182);
+                break;
+            }
+            _5081 = vec4(mix(_4391, mix(_4385, clamp(_4387 + vec3(dot(_4385, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)) - dot(_4387, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))), vec3(0.0), vec3(1.0)), _4390), vec3(clamp((max(max(uGlassColor.x, uGlassColor.y), uGlassColor.z) - min(min(uGlassColor.x, uGlassColor.y), uGlassColor.z)) * 8.0, 0.0, 1.0))), _5182);
+            break;
+        } while(false);
+        highp float _1922 = dot(_4385, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
+        highp float _1926 = mix(1.2000000476837158203125, 0.800000011920928955078125, _1922);
+        highp vec3 _4474 = clamp(mix(vec3(dot(_5081.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))), _5081.xyz, vec3(mix(uLightConfig.z * _1926, 1.0, _4926))), vec3(0.0), vec3(1.0));
+        highp vec4 _4820 = vec4(0.0);
+        _4820.x = _4474.x;
+        _4820.y = _4474.y;
+        _4820.z = _4474.z;
+        bool _1950 = false;
+        if (_818)
+        {
+            _1950 = uFrost.x <= 0.0;
+        }
+        else
+        {
+            _1950 = _818;
+        }
+        highp vec4 _5088 = vec4(0.0);
+        if (_1950)
+        {
+            highp float _1956 = _772.y;
+            highp float _1967 = (smoothstep(0.039999999105930328369140625, 0.1599999964237213134765625, _1956) * (1.0 - smoothstep(0.2199999988079071044921875, 0.519999980926513671875, _1956))) * smoothstep(1.5, 3.5, _909);
+            highp vec4 _5087 = vec4(0.0);
+            if (uGeometrySize.y < _913)
+            {
+                highp vec3 _1999 = clamp(_4820.xyz + vec3((((0.104999996721744537353515625 * (1.0 - (0.449999988079071044921875 * _1967))) * clamp(uRimConfig.y, 0.0, 1.0)) * (1.0 - clamp(_1922, 0.0, 1.0))) * _1905), vec3(0.0), vec3(1.0));
+                highp vec4 _4828 = vec4(0.0);
+                _4828.x = _1999.x;
+                _4828.y = _1999.y;
+                _4828.z = _1999.z;
+                _5087 = _4828;
+            }
+            else
+            {
+                _5087 = _4820;
+            }
+            highp vec3 _2021 = max(_5087.xyz - vec3(((0.02500000037252902984619140625 * _1967) * clamp(_1922, 0.0, 1.0)) * _1905), vec3(0.0));
+            highp vec4 _4834 = vec4(0.0);
+            _4834.x = _2021.x;
+            _4834.y = _2021.y;
+            _4834.z = _2021.z;
+            _5088 = _4834;
+        }
+        else
+        {
+            _5088 = _4820;
+        }
+        highp vec3 _2045 = mix(_5088.xyz, _4387, vec3((((uGlassColor.w * 0.119999997317790985107421875) * (_1926 - 1.0)) * (1.0 - uBodyMode)) * _1905));
+        highp vec4 _4840 = vec4(0.0);
+        _4840.x = _2045.x;
+        _4840.y = _2045.y;
+        _4840.z = _2045.z;
+        highp vec3 _2074 = mix(_4840.xyz, vec3(1.0), vec3((clamp(uWhiten, 0.0, 1.0) * mix(1.0, smoothstep(0.4000000059604644775390625, 0.800000011920928955078125, dot(_4840.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875))), uWhitenGated)) * _1905));
+        highp vec4 _4846 = vec4(0.0);
+        _4846.x = _2074.x;
+        _4846.y = _2074.y;
+        _4846.z = _2074.z;
+        highp vec4 _5094 = vec4(0.0);
+        if (uBodyShade > 0.0)
+        {
+            highp float _2089 = dot(_4846.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
+            highp vec3 _2098 = _4846.xyz * (1.0 - ((uBodyShade * _2089) * _2089));
+            highp vec4 _4852 = vec4(0.0);
+            _4852.x = _2098.x;
+            _4852.y = _2098.y;
+            _4852.z = _2098.z;
+            _5094 = _4852;
+        }
+        else
+        {
+            _5094 = _4846;
+        }
+        highp float _2116 = clamp((40.0 * _901) / max(uOpticalProps.z, 1.0), 1.0, 4.0);
+        bool _2123 = uOpticalProps.z < 0.00999999977648258209228515625;
+        highp float _5090 = 0.0;
+        if (_2123)
+        {
+            _5090 = 0.0;
+        }
+        else
+        {
+            _5090 = 1.0 - smoothstep(0.0, mix(0.800000011920928955078125, 0.5, 1.0 / _2116), _2737);
+        }
+        highp float _2136 = clamp(1.0 - _2737, 0.0, 1.0);
+        highp float _5091 = 0.0;
+        if (_2123)
+        {
+            _5091 = 0.0;
+        }
+        else
+        {
+            _5091 = sqrt(max(0.0, 1.0 - (_2136 * _2136)));
+        }
+        highp vec2 _2162 = _2726 / vec2(max(length(_2726), 9.9999997473787516355514526367188e-05));
+        highp float _2167 = dot(_2162, uLightDirection);
+        highp vec3 _2188 = _5094.xyz * max(0.0, 1.0 - ((sqrt(1.0 - _5091) * uEdgeConfig.w) * mix(1.39999997615814208984375, 0.60000002384185791015625, (_2167 * 0.5) + 0.5)));
+        highp vec4 _4858 = vec4(0.0);
+        _4858.x = _2188.x;
+        _4858.y = _2188.y;
+        _4858.z = _2188.z;
+        bool _2196 = _5090 > 0.00999999977648258209228515625;
+        bool _2204 = false;
+        if (_2196)
+        {
+            _2204 = (uLightConfig.x > 0.0) || (uLightConfig.y > 0.0);
+        }
+        else
+        {
+            _2204 = _2196;
+        }
+        highp vec4 _5104 = vec4(0.0);
+        if (_2204)
+        {
+            highp float _2231 = max(0.0, _2167) + (max(0.0, dot(_2162, -uLightDirection)) * 0.800000011920928955078125);
+            highp float _2251 = ((((((_2231 * sqrt(_2231)) * uLightConfig.x) * 3.0) + (uLightConfig.y * 0.5)) * _5090) * _2116) * 0.800000011920928955078125;
+            highp float _4496 = _1922 * 2.5;
+            highp float _4502 = max(max(_5080.x, _5080.y), _5080.z) * 2.5;
+            highp vec3 _2268 = mix(_4858.xyz, mix(vec3(1.0), (_4385 / vec3(max(_1922, 0.001000000047497451305389404296875))) * 1.0, vec3((_4496 / (1.0 + _4496)) * (_4502 / (1.0 + _4502)))), vec3(_2251 / (1.0 + _2251)));
+            highp vec4 _4867 = vec4(0.0);
+            _4867.x = _2268.x;
+            _4867.y = _2268.y;
+            _4867.z = _2268.z;
+            _5104 = _4867;
+        }
+        else
+        {
+            _5104 = _4858;
+        }
+        highp float _2280 = max(uLightConfig.x, uRimConfig.y * 0.3499999940395355224609375);
+        highp vec4 _5105 = vec4(0.0);
+        if ((_2196 && (uTouchIntensity > 0.001000000047497451305389404296875)) && (_2280 > 0.001000000047497451305389404296875))
+        {
+            highp vec2 _2296 = _fragCoord - uTouchPosition;
+            highp float _2299 = length(_2296);
+            highp float _2316 = smoothstep(max(70.0 * max(1.0, uEdgeConfig.z * 3.0), uSize.y * 1.5), 0.0, _2299);
+            highp vec4 _5106 = vec4(0.0);
+            if ((_2316 > 0.001000000047497451305389404296875) && (_2299 > 1.0))
+            {
+                highp float _2342 = max(0.0, dot(_2162, _2296 / vec2(_2299)));
+                highp float _2346 = _2342 * _2342;
+                highp float _2361 = (((((_2346 * _2346) * _2346) * _2316) * uTouchIntensity) * _2280) * 2.5;
+                highp float _4544 = _1922 * 2.5;
+                highp float _4550 = max(max(_5080.x, _5080.y), _5080.z) * 2.5;
+                highp vec3 _2380 = mix(_5104.xyz, mix(vec3(1.0), (_4385 / vec3(max(_1922, 0.001000000047497451305389404296875))) * 1.0, vec3((_4544 / (1.0 + _4544)) * (_4550 / (1.0 + _4550)))), vec3((_2361 / (1.0 + _2361)) * _5090));
+                highp vec4 _4876 = vec4(0.0);
+                _4876.x = _2380.x;
+                _4876.y = _2380.y;
+                _4876.z = _2380.z;
+                _5106 = _4876;
+            }
+            else
+            {
+                _5106 = _5104;
+            }
+            _5105 = _5106;
+        }
+        else
+        {
+            _5105 = _5104;
+        }
+        highp float _2396 = 0.75 * _901;
+        highp float _2421 = ((((1.0 - _800) * _5090) * 0.119999997317790985107421875) * uEdgeConfig.y) + (((1.0 - smoothstep(uEdgeConfig.x - _2396, uEdgeConfig.x + _2396, _888)) * step(0.001000000047497451305389404296875, uEdgeConfig.x)) * 0.449999988079071044921875);
+        highp vec3 _2429 = clamp(_5105.xyz + vec3(_2421), vec3(0.0), vec3(1.0));
+        highp vec4 _4882 = vec4(0.0);
+        _4882.x = _2429.x;
+        _4882.y = _2429.y;
+        _4882.z = _2429.z;
+        bool _2438 = uRimConfig.y > 0.001000000047497451305389404296875;
+        bool _2446 = false;
+        if (_2438)
+        {
+            _2446 = _888 < (30.0 * _901);
+        }
+        else
+        {
+            _2446 = _2438;
+        }
+        highp vec4 _5127 = vec4(0.0);
+        if (_2446)
+        {
+            highp float _2455 = max(_2167, 0.0);
+            highp float _2459 = max(-_2167, 0.0);
+            highp float _2483 = ((((_1143 ? 0.839999973773956298828125 : 1.0) * _2455) * _2455) * _2455) + ((((_1143 ? 1.019999980926513671875 : 0.85000002384185791015625) * _2459) * _2459) * _2459);
+            bool _2492 = false;
+            if (_1143)
+            {
+                _2492 = abs(uLightDirection.x) > 0.20000000298023223876953125;
+            }
+            else
+            {
+                _2492 = _1143;
+            }
+            highp float _5111 = 0.0;
+            if (_2492)
+            {
+                highp float _2497 = _2162.y;
+                _5111 = max(_2483, (_2497 * _2497) * mix(0.680000007152557373046875, 0.519999980926513671875, step(0.5, _1922)));
+            }
+            else
+            {
+                _5111 = _2483;
+            }
+            highp float _2517 = max(0.0, _888 - (2.25 * _901)) / _901;
+            highp vec3 _2573 = clamp(_4882.xyz + vec3(((((uRimConfig.y * (_1143 ? 1.32000005245208740234375 : 1.0)) * _5111) * pow(1.0 - clamp(dot(_4882.xyz, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)), 0.0, 1.0), 0.300000011920928955078125)) * ((0.17499999701976776123046875 * exp(_2517 * (-0.666666686534881591796875))) + ((_1143 ? 0.054999999701976776123046875 : 0.0350000001490116119384765625) * exp(_2517 * (-0.125))))) * _1905), vec3(0.0), vec3(1.0));
+            highp vec4 _4890 = vec4(0.0);
+            _4890.x = _2573.x;
+            _4890.y = _2573.y;
+            _4890.z = _2573.z;
+            _5127 = _4890;
+        }
+        else
+        {
+            _5127 = _4882;
+        }
+        highp vec4 _5139 = vec4(0.0);
+        if (_4926 > 0.0)
+        {
+            highp float _2598 = smoothstep(0.3499999940395355224609375, 0.699999988079071044921875, _1922);
+            highp float _5123 = 0.0;
+            if (_1143)
+            {
+                _5123 = mix(uRimConfig.x, max(uRimConfig.x, uRimConfig.y * 1.14999997615814208984375) * 1.12000000476837158203125, _2598);
+            }
+            else
+            {
+                _5123 = uRimConfig.x;
+            }
+            highp float _5124 = 0.0;
+            if (_1143)
+            {
+                _5124 = mix(uRimConfig.z * 0.3499999940395355224609375, max(uRimConfig.z, 0.680000007152557373046875), _2598);
+            }
+            else
+            {
+                _5124 = uRimConfig.z;
+            }
+            highp vec3 _2653 = max(_5127.xyz - vec3(((_5123 * 0.31400001049041748046875) * mix(_5124, 1.0, pow(max(1.0 - (_2167 * _2167), 0.0), 1.75))) * _4926), vec3(0.0));
+            highp vec4 _4896 = vec4(0.0);
+            _4896.x = _2653.x;
+            _4896.y = _2653.y;
+            _4896.z = _2653.z;
+            _5139 = _4896;
+        }
+        else
+        {
+            _5139 = _5127;
+        }
+        highp vec4 _5140 = vec4(0.0);
+        highp float _5141 = 0.0;
+        if (uPlatformViewMode > 0.5)
+        {
+            highp float _2673 = clamp(_2421 * 3.0, 0.0, 1.0);
+            highp vec3 _2689 = mix(_5139.xyz, vec3(1.0), vec3((_2673 * (1.0 - _5080.w)) * 0.85000002384185791015625));
+            highp vec4 _4905 = vec4(0.0);
+            _4905.x = _2689.x;
+            _4905.y = _2689.y;
+            _4905.z = _2689.z;
+            _5141 = _779 * max(_5080.w, _2673);
+            _5140 = _4905;
+        }
+        else
+        {
+            _5141 = _779;
+            _5140 = _5139;
+        }
+        fragColor = vec4(_5140.xyz * _5141, _5141);
+    }
+}
+
+`;
+
+  const GEOM_FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform vec4 uCap;
+uniform float uCapR;
+uniform float uRadius;
+uniform float uThickness;
+uniform float uEdgeAA;
+uniform float uKind;
+in highp vec2 _fragCoord;
+layout(location = 0) out highp vec4 fragColor;
+
+float sdRR(vec2 p, vec2 h, float r) {
+  vec2 q = abs(p) - h + vec2(r);
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float sdCap(vec2 p) {
+  vec2 pa = p - uCap.xy;
+  vec2 ba = uCap.zw - uCap.xy;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return length(pa - ba * h) - uCapR;
+}
+float field(vec2 p) {
+  return uKind > 0.5 ? sdCap(p + uSize * 0.5) : sdRR(p, uSize * 0.5 - vec2(1.0), uRadius);
+}
+void main() {
+  vec2 pc = _fragCoord - uSize * 0.5;
+  float d = field(pc);
+  vec2 g = vec2(field(pc + vec2(1.0, 0.0)) - d, field(pc + vec2(0.0, 1.0)) - d);
+  vec2 nxy = normalize(g + vec2(1e-5));
+  float hn = clamp((uThickness + d) / max(uThickness, 1e-3), 0.0, 1.0);
+  vec3 n = normalize(vec3(nxy * hn, sqrt(max(0.0, 1.0 - hn * hn))));
+  float cov = smoothstep(uEdgeAA * 0.5, -uEdgeAA * 0.5, d);
+  if (_fragCoord.x < 1.0 || _fragCoord.y < 1.0 ||
+      _fragCoord.x > uSize.x - 1.0 || _fragCoord.y > uSize.y - 1.0) cov = 0.0;
+  float h = uThickness > 0.0 ? clamp(clamp(-d, 0.0, uThickness) / uThickness, 0.0, 1.0) : 0.0;
+  fragColor = vec4(clamp(n.xy * 0.5 + 0.5, 0.0, 1.0), h, cov);
+}`;
+
+  const VS_GLASS = `#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform vec4 uRect;
+out highp vec2 _fragCoord;
+void main() {
+  vec2 c = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1));
+  vec2 px = uRect.xy + c * uRect.zw;
+  _fragCoord = px;
+  gl_Position = vec4(px.x / uSize.x * 2.0 - 1.0, 1.0 - px.y / uSize.y * 2.0, 0.0, 1.0);
+}`;
+
+  const VS_GEOM = `#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform vec4 uRect;
+out highp vec2 _fragCoord;
+void main() {
+  vec2 c = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1));
+  vec2 px = uRect.xy + c * uRect.zw;
+  _fragCoord = px;
+  gl_Position = vec4(px.x / uSize.x * 2.0 - 1.0, px.y / uSize.y * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+  const bgCanvas = document.getElementById('bg');
+  const can = document.getElementById('gl');
+  /* preserveDrawingBuffer: permette di catturare il canvas (screenshot/debug) */
+  const gl = can.getContext('webgl2', {
+    alpha: true, antialias: false, premultipliedAlpha: true, depth: false, preserveDrawingBuffer: true
+  });
+
+  function shader(type, src, tag) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      errors.push(tag + ': ' + (gl.getShaderInfoLog(s) || '').slice(0, 400));
+      return null;
+    }
+    return s;
+  }
+  function build(vs, fs, tag) {
+    const v = shader(gl.VERTEX_SHADER, vs, tag + '.vert');
+    const f = shader(gl.FRAGMENT_SHADER, fs, tag + '.frag');
+    if (!v || !f) return null;
+    const p = gl.createProgram();
+    gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      errors.push(tag + ': ' + (gl.getProgramInfoLog(p) || '').slice(0, 400));
+      return null;
+    }
+    const u = {};
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name] = gl.getUniformLocation(p, info.name); }
+    return { p, u };
+  }
+
+  const glassProg = build(VS_GLASS, RENDER_FRAG, 'liquid_glass_render');
+  const geomProg = build(VS_GEOM, GEOM_FRAG, 'geom');
+  const vao = gl.createVertexArray();
+
+  const capTex = gl.createTexture();
+  const outTex = gl.createTexture();
+  const outFbo = gl.createFramebuffer();
+  const geomFbo = gl.createFramebuffer();
+  const geoms = new Map();   /* key -> { tex, w, h } */
+
+  function texSetup(t) {
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  function texSize(t, w, h) {
+    texSetup(t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  }
+  texSetup(capTex);
+
+  function resize() {
+    const cw = window.innerWidth, chh = window.innerHeight;
+    S = Math.max(0.5, Math.min(cw / 411.4, chh / 860));
+    APPX = Math.max(0, (cw - 411.4 * S) / 2);
+    VW = 411.4;
+    VH = chh / S;
+    DPR = Math.min(window.devicePixelRatio || 1, 3);
+    const w = Math.round(cw * DPR), h = Math.round(chh * DPR);
+    const fg = document.getElementById('fg');
+    for (const c of [bgCanvas, fg, can]) { c.width = w; c.height = h; }
+    texSetup(capTex);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outFbo);
+    texSize(outTex, w, h);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, outTex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    geoms.clear();
+  }
+
+  function drawGeom(key, rect, opt) {
+    const w = Math.max(2, Math.round(rect[2] * DPR)), h = Math.max(2, Math.round(rect[3] * DPR));
+    let g = geoms.get(key);
+    if (!g) { g = { tex: gl.createTexture(), w: 0, h: 0 }; texSetup(g.tex); geoms.set(key, g); }
+    if (g.w !== w || g.h !== h) { g.w = w; g.h = h; texSize(g.tex, w, h); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, geomFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, g.tex, 0);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(geomProg.p);
+    gl.uniform2f(geomProg.u.uSize, w, h);
+    gl.uniform4f(geomProg.u.uRect, 0, 0, w, h);
+    gl.uniform1f(geomProg.u.uKind, opt.kind || 0);
+    gl.uniform1f(geomProg.u.uRadius, (opt.radius || 0) * DPR);
+    gl.uniform1f(geomProg.u.uThickness, Math.max(2, (opt.thickness || 20) * DPR));
+    gl.uniform1f(geomProg.u.uEdgeAA, Math.max(1, DPR));
+    if (opt.kind === 1) {
+      const r = (opt.capR || rect[3] / 2) * DPR;
+      gl.uniform4f(geomProg.u.uCap, r, h / 2, w - r, h / 2);
+      gl.uniform1f(geomProg.u.uCapR, r);
+    } else {
+      gl.uniform4f(geomProg.u.uCap, 0, 0, 0, 0);
+      gl.uniform1f(geomProg.u.uCapR, 0);
+    }
+    gl.bindVertexArray(vao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  function drawGlass(rect, key, opt) {
+    const u = glassProg.u, g = geoms.get(key);
+    gl.useProgram(glassProg.p);
+    gl.viewport(0, 0, can.width, can.height);
+    gl.uniform2f(u.uSize, can.width, can.height);
+    gl.uniform4f(u.uRect, px(rect[0]) * DPR, rect[1] * S * DPR, rect[2] * S * DPR, rect[3] * S * DPR);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, capTex);
+    gl.uniform1i(u.uBackgroundTexture, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.tex);
+    gl.uniform1i(u.uGeometryTexture, 1);
+    gl.uniform4f(u.uBackgroundFallback, 0, 0, 0, 0);
+    gl.uniform2f(u.uCaptureOffset, 0, 0);
+    gl.uniform2f(u.uGeometryOffset, px(rect[0]) * DPR, rect[1] * S * DPR);
+    gl.uniform2f(u.uGeometrySize, g.w, g.h);
+    gl.uniform4f(u.uFrost, opt.frost, 0.0, 5.0 * DPR, 1.0);
+    gl.uniform4f(u.uOpticalProps, 1.2, 0.01, 20.0 * DPR, 1.0);
+    gl.uniform1f(u.uLensModel, opt.lens ? 1 : 0);
+    gl.uniform4f(u.uEdgeConfig, 0.0, 1.0, DPR / 3.0, 0.0);
+    const rim = opt.rim || [0.5, 0.5, 0.035];
+    gl.uniform3f(u.uRimConfig, rim[0], rim[1], rim[2]);
+    gl.uniform3f(u.uLightConfig, 0.5, 0.0, 1.5);
+    const col = opt.col || [0.115, 0.115, 0.125];
+    gl.uniform4f(u.uGlassColor, col[0], col[1], col[2], opt.tint);
+    gl.uniform1f(u.uBodyMode, 0);
+    gl.uniform1f(u.uWhiten, 0.0);
+    gl.uniform1f(u.uWhitenGated, 1);
+    gl.uniform1f(u.uBodyShade, 0.0);
+    gl.uniform2f(u.uLightDirection, 0.0, -1.0);
+    gl.uniform1f(u.uTouchIntensity, opt.touch || 0);
+    gl.uniform2f(u.uTouchPosition, (Touch.x) * DPR, (Touch.y) * DPR);
+    gl.uniform1f(u.uPinchStrength, opt.pinch || 0);
+    gl.uniform1f(u.uPlatformViewMode, 0);
+    gl.bindVertexArray(vao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  /* items: [{ key, rect, geom:{...}, opt:{...} }] */
+  function render(items) {
+    if (!glassProg || !geomProg) return;
+
+    gl.bindTexture(gl.TEXTURE_2D, capTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bgCanvas);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outFbo);
+    gl.viewport(0, 0, can.width, can.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    for (const it of items) drawGeom(it.key, it.rect, it.geom || {});
+
+    /* drawGeom lascia agganciato geomFbo: torniamo su outFbo prima del vetro */
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outFbo);
+    gl.viewport(0, 0, can.width, can.height);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (const it of items) drawGlass(it.rect, it.key, it.opt);
+    gl.disable(gl.BLEND);
+
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, outFbo);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, can.width, can.height, 0, 0, can.width, can.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  return {
+    errors, gl, can, bgCanvas, resize, render,
+    get ready() { return !!glassProg && !!geomProg; },
+    probeTex(tex, x, y) {
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      const px = new Uint8Array(4);
+      gl.readPixels(Math.round(x), Math.round(y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return { complete: st === gl.FRAMEBUFFER_COMPLETE, v: Array.from(px).join('/') };
+    },
+    probe(x, y) {
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, outTex, 0);
+      const px = new Uint8Array(4);
+      gl.readPixels(Math.round(x * DPR), Math.round(can.height - y * DPR), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return Array.from(px).join('/');
+    },
+    outTex, capTex, outFbo, geomFbo, geoms
+  };
+})();
+
+const Touch = { x: 0, y: 0 };
+
+
+/* -------------------------------------------------------------------- UI
+   Geometria presa dall'albero di semantica dell'app reale (vedi reference/MISURE.md).
+   Coordinate in dp su una griglia di 411.4 x 911.2. */
+
+const M = {
+  screen: [411.4, 911.2],
+  title: 120,            /* i titoli di schermata stanno a 120..160 */
+  bar: { x: 15, w: 309, y: 828, h: 69, content: [19, 320.4], cy: 863.2 },
+  search: { x: 332.6, y: 831.2, d: 64 },
+  mini: { x: 14.9, y: 771.8, w: 381.7, h: 53.7, play: 285.3, next: 333.3 },
+  card: 137.133,          /* 411.4 / 3, slot senza gutter */
+  avatar: [346.3, 57.9, 50, 50],
+  home: {
+    title: 96,
+    sessions: [[160, 100, 162], [322, 140, 214], [536, 140, 226], [762, 140, 0]]
+  }
+};
+
+const UI = (() => {
+  const g = document.getElementById('bg').getContext('2d');
+  const FONT = '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif';
+  const ACCENT = '#2d80fa';
+  const COL = { text: '#ffffff', dim: '#a0a0a6', faint: '#8a8a8e', surface: '#1c1c1e', line: '#2a2a2c' };
+  const SP = 14.9;
+  let hits = [];
+  let contentH = 0;
+  const spectrum = new Uint8Array(256);
+
+  /* ------------------------------------------------------------ primitive */
+  function rr(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function tx(c, s, x, y, size, weight, color, align, maxW) {
+    c.font = `${weight} ${size}px ${FONT}`;
+    c.fillStyle = color;
+    c.textBaseline = 'alphabetic';
+    c.textAlign = align || 'left';
+    if (maxW) c.fillText(s, x, y, maxW); else c.fillText(s, x, y);
+    c.textAlign = 'left';
+  }
+  function clipText(c, s, size, weight, maxW) {
+    c.font = `${weight} ${size}px ${FONT}`;
+    if (c.measureText(s).width <= maxW) return s;
+    let lo = 0, hi = s.length;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (c.measureText(s.slice(0, mid) + '\u2026').width <= maxW) lo = mid; else hi = mid - 1;
+    }
+    return s.slice(0, lo) + '\u2026';
+  }
+  const hsl = (h, s, l, a) => `hsla(${((h % 360) + 360) % 360}, ${s}%, ${l}%, ${a === undefined ? 1 : a})`;
+  function hash(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function hit(kind, x, y, w, h, payload) { hits.push({ kind, x, y, w, h, payload }); }
+  function measure(s, size, weight) {
+    g.font = `${weight || 600} ${size}px ${FONT}`;
+    return g.measureText(s).width;
+  }
+
+  /* --------------------------------------------------------- copertine */
+  function coverArt(c, x, y, w, h, r, hue, seed) {
+    c.save();
+    rr(c, x, y, w, h, r);
+    c.clip();
+    const grd = c.createLinearGradient(x, y, x + w, y + h);
+    grd.addColorStop(0, hsl(hue, 58, 54));
+    grd.addColorStop(0.55, hsl(hue + 34, 54, 34));
+    grd.addColorStop(1, hsl(hue + 92, 44, 16));
+    c.fillStyle = grd;
+    c.fillRect(x, y, w, h);
+
+    const style = Math.abs(seed || 0) % 5;
+    if (style === 0) {
+      c.strokeStyle = 'rgba(255,255,255,0.22)';
+      c.lineWidth = Math.max(1, w * 0.012);
+      for (let i = 1; i < 7; i++) {
+        c.beginPath();
+        c.arc(x + w * 0.72, y + h * 0.28, w * 0.085 * i, 0, Math.PI * 2);
+        c.stroke();
+      }
+    } else if (style === 1) {
+      c.fillStyle = 'rgba(255,255,255,0.14)';
+      for (let i = -2; i < 8; i++) {
+        c.save(); c.translate(x + i * w * 0.19, y); c.rotate(-0.42);
+        c.fillRect(0, -h, w * 0.055, h * 2.6); c.restore();
+      }
+    } else if (style === 2) {
+      for (let i = 0; i < 3; i++) {
+        const px2 = x + w * ((i * 0.37 + 0.22) % 1), py2 = y + h * ((i * 0.53 + 0.3) % 1);
+        const rad = w * (0.18 + 0.1 * (i % 3));
+        const bg2 = c.createRadialGradient(px2, py2, 0, px2, py2, rad);
+        bg2.addColorStop(0, hsl(hue + 40 + i * 24, 70, 62, 0.55));
+        bg2.addColorStop(1, hsl(hue + 40 + i * 24, 70, 62, 0));
+        c.fillStyle = bg2;
+        c.beginPath(); c.arc(px2, py2, rad, 0, Math.PI * 2); c.fill();
+      }
+    } else if (style === 3) {
+      c.fillStyle = 'rgba(255,255,255,0.5)';
+      c.beginPath(); c.arc(x + w * 0.38, y + h * 0.42, w * 0.15, 0, Math.PI * 2); c.fill();
+      c.fillStyle = hsl(hue + 60, 40, 10, 0.45);
+      for (let i = 0; i < 5; i++) c.fillRect(0, y + h * (0.66 + i * 0.07), w, h * 0.022);
+      c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = Math.max(1, w * 0.01);
+      c.beginPath(); c.arc(x + w * 0.78, y + h * 0.24, w * 0.16, 0, Math.PI * 2); c.stroke();
+    } else {
+      c.fillStyle = 'rgba(0,0,0,0.35)';
+      c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + w * 0.55, y + h * 0.2); c.lineTo(x + w, y + h); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = Math.max(1, w * 0.014);
+      c.beginPath(); c.moveTo(x + w * 0.12, y + h * 0.8); c.lineTo(x + w * 0.88, y + h * 0.2); c.stroke();
+    }
+    c.restore();
+  }
+
+  function collageCover(c, x, y, w, h, r, hue) {
+    c.save(); rr(c, x, y, w, h, r); c.clip();
+    const hw = w / 2, hh = h / 2;
+    coverArt(c, x, y, hw, hh, 0, hue, 1);
+    coverArt(c, x + hw, y, hw, hh, 0, hue + 60, 2);
+    coverArt(c, x, y + hh, hw, hh, 0, hue + 130, 3);
+    coverArt(c, x + hw, y + hh, hw, hh, 0, hue + 200, 4);
+    c.restore();
+  }
+
+  function artwork(c, x, y, w, h, r, item) {
+    if (item && item.kind === 'playlist') collageCover(c, x, y, w, h, r, item.hue);
+    else if (item && item.kind === 'liked') {
+      c.save(); rr(c, x, y, w, h, r); c.clip();
+      const grd = c.createLinearGradient(x, y, x + w, y + h);
+      grd.addColorStop(0, '#7a5cff'); grd.addColorStop(0.6, '#c04aa8'); grd.addColorStop(1, '#f0556b');
+      c.fillStyle = grd; c.fillRect(x, y, w, h);
+      icon(c, 'heart', x + w / 2, y + h / 2, w * 0.42, '#fff', true);
+      c.restore();
+    } else coverArt(c, x, y, w, h, r, item ? item.hue : 200,
+      item ? hash((item.title || '') + (item.artist || '')) : 0);
+  }
+
+  /* --------------------------------------------------------------- icone */
+  function icon(c, name, cx, cy, size, color, filled) {
+    const k = size / 24;
+    c.save();
+    c.translate(cx - 12 * k, cy - 12 * k);
+    c.scale(k, k);
+    c.fillStyle = color;
+    c.strokeStyle = color;
+    c.lineWidth = 1.9;
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    const P = new Path2D();
+    switch (name) {
+      case 'home':
+        P.moveTo(3.2, 11.2); P.lineTo(12, 3.4); P.lineTo(20.8, 11.2); P.lineTo(20.8, 20.4);
+        P.lineTo(14.4, 20.4); P.lineTo(14.4, 14.2); P.lineTo(9.6, 14.2); P.lineTo(9.6, 20.4);
+        P.lineTo(3.2, 20.4); P.closePath();
+        c.fill(P); break;
+      case 'bookmark':
+        P.moveTo(6, 3.4); P.lineTo(18, 3.4); P.lineTo(18, 20.6); P.lineTo(12, 16.2); P.lineTo(6, 20.6);
+        P.closePath();
+        c.lineWidth = 2; c.stroke(P);
+        c.beginPath(); c.arc(10.6, 11.6, 1.7, 0, Math.PI * 2); c.fill();
+        P.moveTo(12.3, 11.6); P.lineTo(12.3, 6.6); P.lineTo(15, 7.4);
+        c.lineWidth = 1.7; c.stroke(P);
+        break;
+      case 'settings':
+        c.beginPath(); c.arc(12, 12, 3.2, 0, Math.PI * 2); c.lineWidth = 2; c.stroke();
+        c.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          c.moveTo(12 + Math.cos(a) * 6.3, 12 + Math.sin(a) * 6.3);
+          c.lineTo(12 + Math.cos(a) * 9.2, 12 + Math.sin(a) * 9.2);
+        }
+        c.lineWidth = 2.7; c.stroke(); break;
+      case 'search':
+        c.beginPath(); c.arc(10.8, 10.8, 6.4, 0, Math.PI * 2); c.lineWidth = 2.2; c.stroke();
+        P.moveTo(15.6, 15.6); P.lineTo(20.6, 20.6);
+        c.lineWidth = 2.6; c.stroke(P); break;
+      case 'play':
+        P.moveTo(7, 4.6); P.lineTo(19.4, 12); P.lineTo(7, 19.4); P.closePath();
+        c.fill(P); break;
+      case 'pause':
+        rr(c, 7, 4.8, 3.6, 14.4, 1.4); c.fill();
+        rr(c, 13.4, 4.8, 3.6, 14.4, 1.4); c.fill(); break;
+      case 'next':
+        P.moveTo(6.4, 4.8); P.lineTo(16.2, 12); P.lineTo(6.4, 19.2); P.closePath(); c.fill(P);
+        rr(c, 17.2, 4.8, 2.6, 14.4, 1.2); c.fill(); break;
+      case 'skipNext':
+        P.moveTo(5.6, 5.2); P.lineTo(14.6, 12); P.lineTo(5.6, 18.8); P.closePath(); c.fill(P);
+        P.moveTo(14.6, 5.2); P.lineTo(21.4, 12); P.lineTo(14.6, 18.8); P.closePath(); c.fill(P); break;
+      case 'skipPrev':
+        P.moveTo(18.4, 5.2); P.lineTo(9.4, 12); P.lineTo(18.4, 18.8); P.closePath(); c.fill(P);
+        P.moveTo(9.4, 5.2); P.lineTo(2.6, 12); P.lineTo(9.4, 18.8); P.closePath(); c.fill(P); break;
+      case 'sparkle':
+        P.moveTo(9.6, 2.6); P.lineTo(11.2, 7.6); P.lineTo(16.2, 9.2); P.lineTo(11.2, 10.8);
+        P.lineTo(9.6, 15.8); P.lineTo(8, 10.8); P.lineTo(3, 9.2); P.lineTo(8, 7.6); P.closePath(); c.fill(P);
+        P.moveTo(17.4, 12.4); P.lineTo(18.4, 15.4); P.lineTo(21.4, 16.4); P.lineTo(18.4, 17.4);
+        P.lineTo(17.4, 20.4); P.lineTo(16.4, 17.4); P.lineTo(13.4, 16.4); P.lineTo(16.4, 15.4); P.closePath();
+        c.fill(P); break;
+      case 'star':
+        P.moveTo(12, 2.8); P.lineTo(14.9, 9); P.lineTo(21.6, 9.8); P.lineTo(16.7, 14.4);
+        P.lineTo(18, 21); P.lineTo(12, 17.7); P.lineTo(6, 21); P.lineTo(7.3, 14.4);
+        P.lineTo(2.4, 9.8); P.lineTo(9.1, 9); P.closePath();
+        c.lineWidth = 2; c.stroke(P); break;
+      case 'heart':
+        P.moveTo(12, 20.2);
+        P.bezierCurveTo(4.6, 15.4, 2.4, 12.2, 2.4, 9.1);
+        P.bezierCurveTo(2.4, 6.2, 4.6, 4, 7.3, 4);
+        P.bezierCurveTo(9.3, 4, 11, 5.2, 12, 7);
+        P.bezierCurveTo(13, 5.2, 14.7, 4, 16.7, 4);
+        P.bezierCurveTo(19.4, 4, 21.6, 6.2, 21.6, 9.1);
+        P.bezierCurveTo(21.6, 12.2, 19.4, 15.4, 12, 20.2);
+        P.closePath();
+        if (filled) c.fill(P); else { c.lineWidth = 2; c.stroke(P); }
+        break;
+      case 'more':
+        for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(5.6 + i * 6.4, 12, 1.7, 0, Math.PI * 2); c.fill(); }
+        break;
+      case 'chevronRight':
+        c.lineWidth = 2.1; P.moveTo(9.6, 5.4); P.lineTo(16.2, 12); P.lineTo(9.6, 18.6); c.stroke(P); break;
+      case 'chevronLeft':
+        c.lineWidth = 2.1; P.moveTo(14.4, 5.4); P.lineTo(7.8, 12); P.lineTo(14.4, 18.6); c.stroke(P); break;
+      case 'chevronDown':
+        c.lineWidth = 2.1; P.moveTo(5.4, 9.6); P.lineTo(12, 16.2); P.lineTo(18.6, 9.6); c.stroke(P); break;
+      case 'comment':
+        P.moveTo(3.4, 5.6); P.lineTo(20.6, 5.6); P.lineTo(20.6, 15.8); P.lineTo(12.6, 15.8);
+        P.lineTo(8.4, 20); P.lineTo(8.4, 15.8); P.lineTo(3.4, 15.8); P.closePath();
+        c.lineWidth = 1.9; c.stroke(P); break;
+      case 'radio':
+        c.beginPath(); c.arc(12, 14, 2.2, 0, Math.PI * 2); c.fill();
+        c.lineWidth = 1.9;
+        c.beginPath(); c.arc(12, 14, 5.4, -Math.PI * 0.82, -Math.PI * 0.18); c.stroke();
+        c.beginPath(); c.arc(12, 14, 5.4, Math.PI * 0.18, Math.PI * 0.82); c.stroke();
+        c.beginPath(); c.arc(12, 14, 8.8, -Math.PI * 0.88, -Math.PI * 0.12); c.stroke();
+        c.beginPath(); c.arc(12, 14, 8.8, Math.PI * 0.12, Math.PI * 0.88); c.stroke();
+        break;
+      case 'queue':
+        c.lineWidth = 2;
+        P.moveTo(3.4, 6.4); P.lineTo(20.6, 6.4); P.moveTo(3.4, 12); P.lineTo(14.6, 12);
+        P.moveTo(3.4, 17.6); P.lineTo(14.6, 17.6); c.stroke(P);
+        P.moveTo(17.4, 14.4); P.lineTo(21.4, 17.6); P.lineTo(17.4, 20.8); P.closePath(); c.fill(P); break;
+      case 'infinity':
+        c.lineWidth = 2; c.beginPath();
+        c.moveTo(6.2, 12);
+        c.bezierCurveTo(6.2, 5.6, 12.8, 6.4, 12, 12);
+        c.bezierCurveTo(11.2, 17.6, 17.8, 18.4, 17.8, 12);
+        c.bezierCurveTo(17.8, 5.6, 11.2, 6.4, 12, 12);
+        c.bezierCurveTo(12.8, 17.6, 6.2, 18.4, 6.2, 12);
+        c.stroke(); break;
+      case 'volume':
+        P.moveTo(4, 9.4); P.lineTo(8, 9.4); P.lineTo(13, 5); P.lineTo(13, 19); P.lineTo(8, 14.6); P.lineTo(4, 14.6);
+        P.closePath(); c.fill(P);
+        c.lineWidth = 1.9;
+        c.beginPath(); c.arc(13, 12, 3.4, -0.9, 0.9); c.stroke();
+        c.beginPath(); c.arc(13, 12, 6, -0.9, 0.9); c.stroke(); break;
+      case 'download':
+        c.lineWidth = 2; P.moveTo(12, 3.8); P.lineTo(12, 14.6); P.moveTo(7.6, 10.4); P.lineTo(12, 14.8); P.lineTo(16.4, 10.4);
+        P.moveTo(4.4, 20.2); P.lineTo(19.6, 20.2); c.stroke(P); break;
+      case 'mic':
+        rr(c, 9.2, 2.6, 5.6, 11, 2.8); c.fill();
+        c.lineWidth = 1.9; c.beginPath(); c.arc(12, 13.4, 5.6, 0.12 * Math.PI, 0.88 * Math.PI); c.stroke();
+        P.moveTo(12, 18.4); P.lineTo(12, 21); c.stroke(P); break;
+      case 'plus':
+        c.lineWidth = 2.2; P.moveTo(12, 5); P.lineTo(12, 19); P.moveTo(5, 12); P.lineTo(19, 12); c.stroke(P); break;
+      case 'clock':
+        c.beginPath(); c.arc(12, 12, 8.6, 0, Math.PI * 2); c.lineWidth = 1.9; c.stroke();
+        P.moveTo(12, 7); P.lineTo(12, 12.6); P.lineTo(16, 14.6); c.stroke(P); break;
+      case 'equalizer':
+        for (let i = 0; i < 4; i++) {
+          const hh = [8, 14, 6, 11][i];
+          rr(c, 3.4 + i * 4.8, 18 - hh, 2.8, hh, 1.4); c.fill();
+        }
+        break;
+    }
+    c.restore();
+  }
+
+  /* ------------------------------------------------------------- header */
+  function drawAvatar(c, x, y, d) {
+    c.save();
+    c.beginPath(); c.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
+    c.fillStyle = '#2b2b2e'; c.fill();
+    c.clip();
+    const grd = c.createLinearGradient(x, y, x + d, y + d);
+    grd.addColorStop(0, '#8f7bff'); grd.addColorStop(1, '#ff77a8');
+    c.globalAlpha = 0.35; c.fillStyle = grd; c.fillRect(x, y, d, d);
+    c.globalAlpha = 1;
+    c.fillStyle = 'rgba(255,255,255,0.9)';
+    c.beginPath(); c.arc(x + d / 2, y + d * 0.37, d * 0.17, 0, Math.PI * 2); c.fill();
+    c.beginPath();
+    c.ellipse(x + d / 2, y + d * 0.93, d * 0.29, d * 0.30, 0, Math.PI, Math.PI * 2);
+    c.closePath(); c.fill();
+    c.restore();
+    hit('go', x - 4, y - 4, d + 8, d + 8, 'settings');
+  }
+
+  /* --------------------------------------------------------- sezione card */
+  /* header 42 dp (55 con eyebrow), poi le card; ritorna la fine della sezione */
+  function cardShelf(c, yTop, title, items, eyebrow, coverH, opener) {
+    const headH = eyebrow ? 55 : 42;
+    if (eyebrow) {
+      tx(c, eyebrow, SP, yTop + 15, 11, 700, COL.dim);
+      tx(c, title, SP, yTop + 41, 24, 800, COL.text);
+      icon(c, 'chevronRight', SP + measure(title, 24, 800) + 12, yTop + 33, 20, COL.text);
+    } else {
+      tx(c, title, SP, yTop + 30, 24, 800, COL.text);
+      icon(c, 'chevronRight', SP + measure(title, 24, 800) + 12, yTop + 23, 20, COL.text);
+    }
+    hit('noop', 0, yTop, VW, headH, title);
+
+    const slot = M.card, coverW = slot - 6;
+    const cy = yTop + headH;
+    let x = SP;
+    for (const it of items) {
+      if (x < VW) {
+        artwork(c, x, cy, coverW, coverH, 3, it);
+        const lw = coverW;
+        tx(c, clipText(c, it.title, 13, 700, lw), x, cy + coverH + 18, 13, 700, COL.text);
+        tx(c, clipText(c, it.sub || it.artist || '', 11.5, 400, lw), x, cy + coverH + 33, 11.5, 400, COL.dim);
+        hit(opener || 'open', x, cy, coverW, coverH + 34, it);
+      }
+      x += slot;
+    }
+    /* aree testo misurate: 20 dp sotto le card basse, 32 sotto quelle alte */
+    return cy + coverH + (coverH > 120 ? 32 : 20);
+  }
+
+  function trackRow(c, y, tr, opts) {
+    opts = opts || {};
+    const h = 57.1;
+    artwork(c, SP, y + 4, 49, 49, 3, tr);
+    tx(c, clipText(c, tr.title, 15, 600, VW - SP * 2 - 50 - 70), SP + 62, y + 26, 15, 600, COL.text);
+    tx(c, clipText(c, tr.artist, 12, 400, VW - SP * 2 - 50 - 70), SP + 62, y + 43, 12, 400, COL.dim);
+    if (opts.like) icon(c, 'heart', VW - 42, y + 28, 20, App.likes.has(tr.id) ? ACCENT : COL.faint, App.likes.has(tr.id));
+    else icon(c, 'more', VW - 34, y + 28, 20, COL.faint);
+    hit('play', SP, y, VW - SP * 2 - 40, h, tr);
+    if (opts.like) hit('like', VW - 56, y + 6, 44, 44, tr.id);
+    return y + h;
+  }
+
+  /* --------------------------------------------------------------- home */
+  function drawHome(c) {
+    tx(c, 'Ascolta ora', SP, M.home.title, 34, 800, COL.text);
+    let y = 160;
+    const albums = ALBUMS.map(a => Object.assign({ kind: 'album' }, a));
+    y = cardShelf(c, y, 'Ultima sessione', albums.slice(0, 3), null, 100, 'album');
+    y = cardShelf(c, y, 'New releases', albums.slice(0, 6), null, 140, 'album');
+    y = cardShelf(c, y, 'Christmas hits', albums.slice(2, 8), '\u2019TIS THE SEASON', 140, 'album');
+    const mixes = PLAYLISTS.map(p => Object.assign({ kind: p.kind === 'liked' ? 'liked' : 'playlist' }, p));
+    y = cardShelf(c, y, 'Speed dial', mixes, null, 140, 'playlist');
+
+    tx(c, 'Quick picks', SP, y + 26, 24, 800, COL.text);
+    y += 40;
+    for (const id of CHART) {
+      const tr = TRACKS.find(t => t.id === id);
+      y = trackRow(c, y, tr, {});
+    }
+    return y + 20;
+  }
+
+  /* ------------------------------------------------------------ library */
+  const LIB_ROWS = [
+    ['In riproduzione', 'clock'], ['Ultima sessione', 'clock'], ['Preferiti', 'heart'],
+    ['Album', 'download'], ['Playlist', 'queue'], ['Momenti', 'sparkle'],
+    ['Artisti', 'star'], ['Canzoni', 'play'], ['LocaleCanzoni', 'plus']
+  ];
+  function drawLibrary(c) {
+    tx(c, 'Angelo Mario\u2019s Biblioteca', SP, 150, 28, 800, COL.text);
+    icon(c, 'plus', VW - 30, 140, 24, COL.text);
+    hit('noop', VW - 52, 118, 48, 44);
+    let y = 180.2;
+    for (const [label, ic] of LIB_ROWS) {
+      icon(c, ic, SP + 14, y + 24, 21, COL.dim);
+      tx(c, label, SP + 44, y + 30, 15.5, 500, COL.text);
+      icon(c, 'chevronRight', VW - 26, y + 24, 18, '#4a4a4e');
+      hit('noop', 0, y, VW, 48, label);
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.fillRect(SP + 44, y + 47.5, VW - SP - 44, 0.5);
+      y += 48;
+    }
+    return y + 16;
+  }
+
+  /* ---------------------------------------------------------- settings */
+  const SET_GROUPS = [
+    ['Tema', 'Colori, modalit\u00e0 scura, sfumature, AMOLED'],
+    ['Interfaccia utente', 'Sezioni della home, schede'],
+    null,
+    ['Musica e riproduzione', 'Qualit\u00e0 dello streaming, download'],
+    null,
+    ['Altri', 'Lingua, cartelle locali, testi, equalizzatore'],
+    ['Backup e ripristino', 'Esporta e importa i tuoi dati'],
+    null,
+    ['Informazioni', 'DrizL Music 2.0.0']
+  ];
+  function drawSettings(c) {
+    tx(c, 'Impostazioni', SP, 150, 28, 800, COL.text);
+    /* tab strip: una sola voce reale ("Generale") */
+    rr(c, 158, 246, 96, 36, 10);
+    c.fillStyle = 'rgba(255,255,255,0.10)'; c.fill();
+    tx(c, 'Generale', 169.5, 270, 13, 600, COL.text);
+    tx(c, 'Gestisci la configurazione generale e le preferenze', SP, 316, 13.5, 400, COL.dim,
+      'left', VW - SP * 2);
+
+    let y = 374.1;
+    for (const row of SET_GROUPS) {
+      if (!row) { y += 25; continue; }
+      const [title, desc] = row;
+      rr(c, SP, y, VW - SP * 2, 89.9, 14);
+      c.fillStyle = 'rgba(255,255,255,0.055)'; c.fill();
+      tx(c, title, SP + 16, y + 34, 16, 700, COL.text);
+      tx(c, clipText(c, desc, 12.5, 400, VW - SP * 2 - 70), SP + 16, y + 57, 12.5, 400, COL.dim);
+      icon(c, 'chevronRight', VW - SP - 22, y + 45, 18, COL.faint);
+      hit('noop', SP, y, VW - SP * 2, 89.9, title);
+      y += 89.9;
+    }
+    return y + 24;
+  }
+
+  /* ------------------------------------------------------------ search */
+  function drawSearch(c) {
+    tx(c, 'Ricerca', SP, 150, 28, 800, COL.text);
+    const y = 160;
+    /* campo di ricerca in cima alla sezione */
+    rr(c, SP, y + 6, VW - SP * 2, 46, 12);
+    c.fillStyle = COL.surface; c.fill();
+    icon(c, 'search', SP + 22, y + 29, 19, COL.dim);
+    if (App.search) tx(c, clipText(c, App.search, 15, 500, VW - 140), SP + 42, y + 35, 15, 500, '#fff');
+    else tx(c, 'Canzoni, album o artisti', SP + 42, y + 35, 15, 500, COL.faint);
+    hit('focus', SP, y + 2, VW - SP * 2 - 44, 54);
+    icon(c, 'mic', VW - SP - 20, y + 29, 20, COL.dim);
+
+    const qq = App.search.trim().toLowerCase();
+    if (qq) {
+      let yy = y + 64;
+      const res = TRACKS.filter(t => (t.title + ' ' + t.artist + ' ' + t.album).toLowerCase().includes(qq));
+      if (!res.length) {
+        tx(c, 'Nessun risultato per \u201c' + App.search + '\u201d', SP, yy + 26, 14, 500, COL.dim);
+        return yy + 80;
+      }
+      for (const tr of res) yy = trackRow(c, yy, tr, { like: true });
+      return yy + 10;
+    }
+
+    tx(c, 'Nuovi album e singoli', SP, y + 90, 24, 800, COL.text);
+    let cy = 224;
+    const slot = M.card, coverW = slot - 6, coverH = 140;
+    const items = ALBUMS.concat(ALBUMS).slice(0, 6);
+    items.forEach((it, i) => {
+      const col = i % 3, row = Math.floor(i / 3);
+      const x = SP + col * slot, yy = cy + row * 171.4;
+      artwork(c, x, yy, coverW, coverH, 3, Object.assign({ kind: 'album' }, it));
+      tx(c, clipText(c, it.title, 13, 700, coverW), x, yy + coverH + 18, 13, 700, COL.text);
+      tx(c, it.artist, x, yy + coverH + 33, 11.5, 400, COL.dim);
+      hit('play', x, yy, coverW, coverH + 30, TRACKS.find(t => t.id === it.tracks[0]));
+    });
+    return 224 + 2 * 171.4 + 10;
+  }
+
+  /* ------------------------------------------------------------ player */
+  const fmt = (s) => {
+    s = Math.max(0, Math.floor(s || 0));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  };
+  const cur = () => App.queue[App.qi] || TRACKS[0];
+
+  function drawPlayer(c) {
+    const tr = cur();
+    const H = VH;
+
+    const artH = Math.min(VH * 0.66, VW * 1.1);
+    coverArt(c, 0, 0, VW, artH, 0, tr.hue, tr.hue + 2);
+    const fade = c.createLinearGradient(0, artH * 0.35, 0, artH);
+    fade.addColorStop(0, hsl(tr.hue + 20, 45, 12, 0));
+    fade.addColorStop(0.6, hsl(tr.hue + 20, 42, 12, 0.85));
+    fade.addColorStop(1, hsl(tr.hue + 24, 40, 10, 1));
+    c.fillStyle = fade; c.fillRect(0, 0, VW, artH);
+    c.fillStyle = hsl(tr.hue + 24, 40, 10, 1);
+    c.fillRect(0, artH - 1, VW, H - artH + 1);
+
+    /* maniglia + chiudi (y 54..98, centrata) */
+    rr(c, VW / 2 - 18, 70, 36, 4, 2);
+    c.fillStyle = 'rgba(255,255,255,0.32)'; c.fill();
+    icon(c, 'chevronDown', VW / 2, 90, 22, 'rgba(255,255,255,0.75)');
+    hit('go', VW / 2 - 60, 48, 120, 56, 'back');
+
+    /* titolo / artista (blocco 478..572) */
+    tx(c, clipText(c, tr.title, 25, 800, VW - SP * 2 - 130), SP, 505, 25, 800, '#fff');
+    tx(c, clipText(c, tr.artist + ' \u00b7 ' + tr.album, 13.5, 400, VW - SP - 240), SP, 549, 13.5, 400, 'rgba(255,255,255,0.7)');
+    icon(c, 'sparkle', 262, 546, 24, '#fff');
+    icon(c, 'star', 312, 546, 24, App.likes.has(tr.id) ? ACCENT : '#fff');
+    icon(c, 'more', 360, 546, 22, '#fff');
+    hit('like', 290, 516, 44, 52, tr.id);
+    hit('noop', 338, 516, 44, 52);
+
+    /* avanzamento (~611..630) */
+    const pos = Audio_.position(), dur = Audio_.duration();
+    const p01 = Math.max(0, Math.min(1, pos / dur));
+    const sw = VW - SP * 2;
+    rr(c, SP, 616, sw, 4, 2); c.fillStyle = 'rgba(255,255,255,0.26)'; c.fill();
+    rr(c, SP, 616, Math.max(4, sw * p01), 4, 2); c.fillStyle = '#fff'; c.fill();
+    hit('seek', SP - 12, 600, sw + 24, 40);
+    tx(c, fmt(pos), SP, 638, 11.5, 500, 'rgba(255,255,255,0.7)');
+    tx(c, fmt(dur - pos), VW - SP, 638, 11.5, 500, 'rgba(255,255,255,0.7)', 'right');
+    tx(c, 'Opus \u00b7 High', VW / 2, 638, 11.5, 500, 'rgba(255,255,255,0.55)', 'center');
+
+    /* trasporto (prev 182..230, play 263..311, next 329..377 a y 687..735) */
+    icon(c, 'skipPrev', 206, 711, 34, '#fff');
+    hit('prev', 182, 687, 48, 48);
+    icon(c, Audio_.playing ? 'pause' : 'play', 287, 711, 36, '#fff');
+    hit('audioToggle', 263, 687, 48, 48);
+    icon(c, 'skipNext', 353, 711, 34, '#fff');
+    hit('next', 329, 687, 48, 48);
+
+    /* volume */
+    icon(c, 'volume', 22, 806, 18, 'rgba(255,255,255,0.45)');
+    rr(c, 44, 804, VW - 88, 3, 1.5);
+    c.fillStyle = 'rgba(255,255,255,0.28)'; c.fill();
+    rr(c, 44, 804, (VW - 88) * Audio_.getVolume(), 3, 1.5);
+    c.fillStyle = 'rgba(255,255,255,0.85)'; c.fill();
+    hit('volume', 44, 790, VW - 88, 32);
+    c.save(); c.translate(VW - 22, 806); c.scale(-1, 1);
+    icon(c, 'volume', 0, 0, 18, 'rgba(255,255,255,0.45)');
+    c.restore();
+
+    /* riga inferiore: 69..109 / 186..226 / 303..343 a y 851..891 */
+    icon(c, 'comment', 89, 871, 22, 'rgba(255,255,255,0.6)');
+    icon(c, 'radio', 206, 871, 22, 'rgba(255,255,255,0.6)');
+    icon(c, 'queue', 323, 871, 22, 'rgba(255,255,255,0.6)');
+    c.beginPath(); c.arc(VW - 30, 871, 15, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255,255,255,0.16)'; c.fill();
+    icon(c, 'infinity', VW - 30, 871, 15, 'rgba(255,255,255,0.85)');
+
+    const has = Audio_.spectrum(spectrum);
+    const bars = 30, bw = (VW * 0.46) / bars;
+    for (let i = 0; i < bars; i++) {
+      const v = has ? spectrum[i + 2] / 255 : 0.1;
+      const hh = Math.max(1.5, v * 22);
+      rr(c, VW * 0.27 + i * bw, 820 - hh, Math.max(1.4, bw - 1.6), hh, 1);
+      c.fillStyle = i % 4 === 0 ? ACCENT : 'rgba(255,255,255,0.35)'; c.fill();
+    }
+    return 900;
+  }
+
+  function drawBackdrop(c) {
+    c.fillStyle = '#000000';
+    c.fillRect(0, 0, VW, VH);
+  }
+
+  /* --------------------------------------------------------------- draw */
+  function draw() {
+    const c = g;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, Glass.bgCanvas.width, Glass.bgCanvas.height);
+    c.setTransform(DPR * S, 0, 0, DPR * S, DPR * APPX, 0);
+    hits = [];
+    drawBackdrop(c);
+
+    if (App.view === 'player') { contentH = drawPlayer(c); return; }
+
+    const sc = App.scroll[App.view] || 0;
+    c.save();
+    c.translate(0, -sc);
+    let end = 0;
+    if (App.view === 'home') end = drawHome(c);
+    else if (App.view === 'library') end = drawLibrary(c);
+    else if (App.view === 'settings') end = drawSettings(c);
+    else end = drawSearch(c);
+    c.restore();
+    contentH = end;
+
+    if (sc > 1) {
+      const grd = c.createLinearGradient(0, 0, 0, 96);
+      grd.addColorStop(0, 'rgba(0,0,0,0.98)');
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = grd; c.fillRect(0, 0, VW, 96);
+    }
+
+    if (App.view === 'home') {
+      drawAvatar(c, M.avatar[0], M.avatar[1], M.avatar[2]);
+    } else if (App.view === 'library') {
+      /* titolo incluso nel contenuto */
+    } else if (App.view === 'settings') {
+      /* titolo incluso nel contenuto */
+    } else if (App.view === 'search') {
+      /* titolo incluso nel contenuto */
+    }
+  }
+
+  /* ---------------------------------------------------- barra + mini */
+  function drawOverlay(c, box) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    c.setTransform(DPR * S, 0, 0, DPR * S, DPR * APPX, 0);
+
+    if (App.view === 'player') return;
+
+    const tr = cur();
+
+    /* mini player: 14.9..396.6 x 771.8..825.5 */
+    const [mx, my, mw, mh] = box.mini;
+    artwork(c, mx + 8, my + 7, mh - 14, mh - 14, 3, tr);
+    tx(c, clipText(c, tr.title, 15, 700, mx + mw - 200), mx + 60, my + mh / 2 - 3, 15, 700, '#fff');
+    tx(c, clipText(c, tr.artist, 12.5, 400, mx + mw - 200), mx + 60, my + mh / 2 + 15, 12.5, 400, 'rgba(235,235,245,0.66)');
+
+    const cy = my + mh / 2;
+    icon(c, Audio_.playing ? 'pause' : 'play', 309, cy, 26, '#fff');
+    hit('audioToggle', 285.3, cy - 26, 48, 52);
+    icon(c, 'next', 357, cy, 24, '#fff');
+    hit('next', 333.3, cy - 26, 48, 52);
+    hit('open', mx, my, 270 - mx, mh, 'player');
+
+    /* barra: tre tab da 100.5 a partire da 19, capsula blu sulla attiva */
+    const labels = ['Pagina principale', 'Biblioteca', 'Impostazioni'];
+    for (let i = 0; i < 3; i++) {
+      const cx2 = 19 + 100.6 * (i + 0.5);
+      const sel = App.tab === i;
+      const col = sel ? ACCENT : '#ffffff';
+      icon(c, ['home', 'bookmark', 'settings'][i], cx2, 855, 22, col);
+      c.font = `${sel ? 600 : 500} 11px ${FONT}`;
+      c.fillStyle = col;
+      c.textAlign = 'center';
+      c.fillText(labels[i], cx2, 889);
+      c.textAlign = 'left';
+    }
+    hit('nav', box.bar[0], box.bar[1], box.bar[2], box.bar[3]);
+
+    /* cerchio ricerca: 332.6..396.6 */
+    icon(c, 'search', 364.6, 863.2, 26, App.view === 'search' ? ACCENT : '#fff');
+    hit('go', 332.6, 831.2, 64, 64, 'search');
+  }
+
+  return {
+    draw, drawOverlay, hits: () => hits, contentH: () => contentH,
+    icon, artwork, fmt, measure, M
+  };
+})();
+
+
+/* ------------------------------------------------------------------ app */
+
+const App = {
+  view: 'home',          /* home | explore | library | search | settings | player */
+  tab: 0,
+  chip: 0,
+  scroll: { home: 0, explore: 0, library: 0, search: 0, settings: 0 },
+  search: '',
+  likes: new Set(['t1', 't3', 't6']),
+  queue: TRACKS.slice(),
+  qi: 0,
+  shuffle: false,
+  repeat: false,
+  toggles: { wifi: true, autoplay: true, saver: false, glass: true, motion: true },
+  flash: 0
+};
+
+/* ------------------------------------------------------- layout (telefono) */
+/* misure dall'albero di semantica (reference/MISURE.md) */
+const L = {
+  mini: { x: 14.9, w: 381.7, h: 53.7, yBot: 85.7, r: 26.85 },
+  bar: { x: 15, w: 309, h: 69, yBot: 14.2 },
+  circle: { x: 332.6, d: 64, yBot: 16 }
+};
+const TAB_PITCH = 100.6, TAB_X0 = 19;
+const LABELS = ['Pagina principale', 'Biblioteca', 'Impostazioni'];
+
+function layoutNow() {
+  const B = VH;
+  const mini = [L.mini.x, B - (L.mini.yBot + L.mini.h), L.mini.w, L.mini.h];
+  const bar = [L.bar.x, B - (L.bar.yBot + L.bar.h), L.bar.w, L.bar.h];
+  const circle = [L.circle.x, B - (L.circle.yBot + L.circle.d), L.circle.d, L.circle.d];
+  return { mini, bar, circle };
+}
+
+/* ------------------------------------------------------------------ molle */
+class Spring {
+  constructor(duration, bounce = 0) {
+    const zeta = Math.max(0.05, Math.min(1, 1 - bounce));
+    const w = (2 * Math.PI) / Math.max(0.05, duration);
+    this.k = w * w; this.damp = 2 * zeta * w;
+    this.value = 0; this.target = 0; this.velocity = 0;
+  }
+  snap(v) { this.value = this.target = v; this.velocity = 0; return this; }
+  advance(dt) {
+    const steps = Math.max(1, Math.ceil(dt / 0.004)), h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      const a = this.k * (this.target - this.value) - this.damp * this.velocity;
+      this.velocity += a * h; this.value += this.velocity * h;
+    }
+  }
+}
+const lensX = new Spring(0.34, 0.34);
+const pressure = new Spring(0.22, 0);
+const sway = new Spring(0.34, 0.36);
+let box = { mini: [0, 0, 0, 0], bar: [0, 0, 0, 0], circle: [0, 0, 0, 0], lens: [0, 0, 0, 0] };
+let inited = false;
+
+const tabCenter = (i) => TAB_X0 + TAB_PITCH * (i + 0.5);
+
+function computeBox() {
+  const b = layoutNow();
+  box.mini = b.mini; box.bar = b.bar; box.circle = b.circle;
+  if (!inited) { lensX.snap(tabCenter(App.tab)); inited = true; }
+  /* la capsula è larga quanto l'etichetta della tab, come nell'app */
+  const tw = UI.measure(LABELS[App.tab], 11, 600);
+  const lw = Math.min(120, Math.max(96, tw + 32)) * (1 + pressure.value * 0.04);
+  const lh = 60 * (1 + pressure.value * 0.1);
+  const c = Math.max(TAB_X0 + lw / 2,
+    Math.min(TAB_X0 + TAB_PITCH * 3 - lw / 2, lensX.value + sway.value));
+  box.lens = [c - lw / 2, box.bar[1] + (box.bar[3] - lh) / 2, lw, lh];
+}
+
+/* ------------------------------------------------------------ riproduzione */
+function setQueue(list, i) {
+  App.queue = list.slice();
+  App.qi = i;
+  Audio_.load(TRACKS.indexOf(App.queue[i]), true);
+  App.flash = 1;
+}
+function playTrack(track) {
+  const i = TRACKS.indexOf(track);
+  App.queue = TRACKS.slice();
+  App.qi = App.queue.indexOf(track);
+  Audio_.load(i, true);
+  App.flash = 1;
+}
+Audio_.onEnd = () => {
+  if (App.repeat) { Audio_.load(TRACKS.indexOf(App.queue[App.qi]), true); return; }
+  const ni = (App.qi + 1) % App.queue.length;
+  App.qi = ni;
+  Audio_.load(TRACKS.indexOf(App.queue[ni]), true);
+};
+
+/* --------------------------------------------------------------- viste */
+function go(view) {
+  if (view === 'back') { App.view = 'home'; App.tab = 0; lensX.target = tabCenter(0); return; }
+  if (view === 'player') { App.view = 'player'; return; }
+  if (view === 'search') {
+    App.view = 'search';
+    /* focus sincrono: siamo dentro il gesto dell'utente, il browser lo accetta */
+    const kb = document.getElementById('kb');
+    kb.value = App.search;
+    try { kb.focus(); } catch (e) {}
+    return;
+  }
+  App.view = view;
+  const i = ['home', 'library', 'settings'].indexOf(view);
+  if (i >= 0) { App.tab = i; lensX.target = tabCenter(i); }
+}
+function selectTab(i) {
+  App.tab = i;
+  App.view = ['home', 'library', 'settings'][i];
+  App.scroll[App.view] = App.scroll[App.view] || 0;
+  lensX.target = tabCenter(i);
+}
+
+/* ------------------------------------------------------------- interazione */
+const inside = (r, x, y) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
+
+let down = null, dragBar = false, dragSeek = false, scrollBase = 0;
+
+function evPos(e) {
+  return { x: dp(e.clientX), y: dp(e.clientY), cx: e.clientX, cy: e.clientY };
+}
+
+function hitAt(x, y) {
+  const hs = UI.hits();
+  for (let i = hs.length - 1; i >= 0; i--) {
+    const h = hs[i];
+    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h;
+  }
+  return null;
+}
+
+function handleHit(h) {
+  if (!h) return;
+  switch (h.kind) {
+    case 'nav': {
+      const x = down ? down.x : (h.x + h.w / 2);
+      let i = 0, best = 1e9;
+      for (let k = 0; k < 3; k++) { const d = Math.abs(tabCenter(k) - x); if (d < best) { best = d; i = k; } }
+      selectTab(i);
+      break;
+    }
+    case 'open':
+      if (h.payload === 'player') { go('player'); break; }
+      break;
+    case 'go': go(h.payload); break;
+    case 'audioToggle': Audio_.toggle(); break;
+    case 'toggle': {
+      const k = h.payload;
+      if (k && k in App.toggles) App.toggles[k] = !App.toggles[k];
+      break;
+    }
+    case 'next': App.qi = (App.qi + 1) % App.queue.length; Audio_.load(TRACKS.indexOf(App.queue[App.qi]), true); break;
+    case 'prev': Audio_.seek(0); break;
+    case 'shuffle': App.shuffle = !App.shuffle; break;
+    case 'repeat': App.repeat = !App.repeat; break;
+    case 'like': {
+      const id = h.payload;
+      App.likes.has(id) ? App.likes.delete(id) : App.likes.add(id);
+      break;
+    }
+    case 'play':
+      playTrack(h.payload);
+      go('player');
+      break;
+    case 'album': {
+      const t = h.payload.tracks.map(id => TRACKS.find(x => x.id === id));
+      setQueue(t, 0); go('player');
+      break;
+    }
+    case 'playlist': {
+      const t = h.payload.tracks.map(id => TRACKS.find(x => x.id === id));
+      setQueue(t, 0); go('player');
+      break;
+    }
+    case 'back': go('back'); break;
+    case 'chip': if (h.payload >= 0) App.chip = h.payload; else go('explore'); break;
+    case 'query': {
+      App.search = h.payload;
+      const kb = document.getElementById('kb');
+      kb.value = h.payload;
+      if (App.view !== 'search') go('search');
+      break;
+    }
+    case 'focus': {
+      const kb = document.getElementById('kb');
+      kb.value = App.search;
+      kb.focus();
+      break;
+    }
+    default: break;
+    case 'noop': break;
+  }
+}
+
+function tapAt(x, y) {
+  /* barra vetro: priorità massima */
+  if (inside(box.bar, x, y)) {
+    let i = 0, best = 1e9;
+    for (let k = 0; k < 3; k++) { const d = Math.abs(tabCenter(k) - x); if (d < best) { best = d; i = k; } }
+    selectTab(i);
+    return;
+  }
+  if (inside(box.circle, x, y)) { go(App.view === 'search' ? 'home' : 'search'); return; }
+  if (App.view !== 'player' && inside(box.mini, x, y)) {
+    if (x > 333.3) { handleHit({ kind: 'next' }); return; }
+    if (x > 285.3) { handleHit({ kind: 'audioToggle' }); return; }
+    go('player');
+    return;
+  }
+  handleHit(hitAt(x, y));
+}
+
+const fg = document.getElementById('fg');
+fg.addEventListener('pointerdown', (e) => {
+  const p = evPos(e);
+  Touch.x = p.cx; Touch.y = p.cy;
+  down = { x: p.x, y: p.y, cx: p.cx, cy: p.cy, moved: 0, t: performance.now() };
+  dragBar = inside(box.bar, p.x, p.y) || inside(box.lens, p.x, p.y);
+  scrollBase = App.scroll[App.view] || 0;
+  const h = hitAt(p.x, p.y);
+  dragSeek = !!(h && h.kind === 'seek');
+  if (dragBar) pressure.target = 0.85;
+  if (dragSeek) {
+    const r = h;
+    Audio_.seek(((p.x - r.x) / r.w) * Audio_.duration());
+  }
+  try { fg.setPointerCapture(e.pointerId); } catch (err) {}
+});
+
+fg.addEventListener('pointermove', (e) => {
+  if (!down) return;
+  const p = evPos(e);
+  Touch.x = p.cx; Touch.y = p.cy;
+  const d = Math.hypot(p.x - down.x, p.y - down.y);
+  down.moved = Math.max(down.moved, d);
+
+  if (dragBar) {
+    const now = performance.now();
+    const v = (p.x - down.x) / Math.max(0.008, (now - down.t) / 1000);
+    down.t = now; down.x = p.x;
+    let want = p.x;
+    const lo = tabCenter(0), hi = tabCenter(2);
+    if (want < lo) want = lo - (lo - want) / (1 + (lo - want) * 0.0004) * 0.9;
+    if (want > hi) want = hi + (want - hi) / (1 + (want - hi) * 0.0004) * 0.9;
+    let i = 0, best = 1e9;
+    for (let k = 0; k < 3; k++) { const dd = Math.abs(tabCenter(k) - want); if (dd < best) { best = dd; i = k; } }
+    selectTab(i);
+    lensX.target = want;
+    sway.target = Math.max(-5, Math.min(5, v * 0.0108));
+    return;
+  }
+  if (dragSeek) {
+    const hs = UI.hits();
+    const r = hs.find(h => h.kind === 'seek');
+    if (r) Audio_.seek(((p.x - r.x) / r.w) * Audio_.duration());
+    return;
+  }
+  if (App.view === 'player') {
+    return;
+  }
+  if (d > 6) {
+    const sc = App.scroll[App.view] || 0;
+    const maxSc = Math.max(0, UI.contentH() - (box.mini[1] - 6));
+    App.scroll[App.view] = Math.max(0, Math.min(maxSc, scrollBase - (p.y - down.y) * 1.1));
+    void sc;
+  }
+});
+
+function release() {
+  if (!down) return;
+  const was = down;
+  down = null;
+  const touched = was.moved < 8;
+  dragSeek = false;
+  if (dragBar) {
+    /* la tab si sceglie dal dito, non da dove è arrivata la molla */
+    let i = 0, best = 1e9;
+    for (let k = 0; k < 3; k++) { const d = Math.abs(tabCenter(k) - was.x); if (d < best) { best = d; i = k; } }
+    selectTab(i);
+    lensX.target = tabCenter(i);
+    pressure.target = 0;
+    sway.target = 0;
+    dragBar = false;
+    if (touched) {  /* tap sopra la barra: gestisce comunque la posizione */
+      let j = 0, bb = 1e9;
+      for (let k = 0; k < 3; k++) { const d = Math.abs(tabCenter(k) - was.x); if (d < bb) { bb = d; j = k; } }
+      selectTab(j);
+    }
+    return;
+  }
+  if (touched) tapAt(was.x, was.y);
+}
+fg.addEventListener('pointerup', release);
+fg.addEventListener('pointercancel', () => { down = null; dragBar = false; dragSeek = false; pressure.target = 0; sway.target = 0; });
+
+window.addEventListener('wheel', (e) => {
+  if (App.view === 'player') return;
+  const maxSc = Math.max(0, UI.contentH() - (box.mini[1] - 6));
+  App.scroll[App.view] = Math.max(0, Math.min(maxSc, (App.scroll[App.view] || 0) + e.deltaY * 0.6));
+}, { passive: true });
+
+/* ------------------------------------------------------- tastiera ricerca */
+const kb = document.getElementById('kb');
+kb.addEventListener('input', () => { App.search = kb.value; App.scroll.search = 0; });
+kb.addEventListener('blur', () => {});
+document.addEventListener('keydown', (e) => {
+  if (document.activeElement === kb) {
+    if (e.key === 'Escape') kb.blur();
+    return;
+  }
+  if (e.code === 'Space') { e.preventDefault(); Audio_.toggle(); }
+  if (e.key === 'ArrowRight') Audio_.seek(Audio_.position() + 5);
+  if (e.key === 'ArrowLeft') Audio_.seek(Audio_.position() - 5);
+});
+window.addEventListener('resize', () => { Glass.resize(); inited = false; });
+
+/* ------------------------------------------------------------------ frame */
+let last = performance.now();
+
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+  last = now;
+  lensX.advance(dt); pressure.advance(dt); sway.advance(dt);
+
+  computeBox();
+  UI.draw();
+  UI.drawOverlay(document.getElementById('fg').getContext('2d'), box);
+
+  const items = [];
+  const pinch = Math.max(0, Math.min(1, pressure.value));
+  /* nel player l'app nasconde la barra: solo copertina e controlli */
+  if (App.view !== 'player') {
+    items.push({ key: 'mini', rect: box.mini, geom: { radius: 25, thickness: 20 },
+      opt: { frost: 0.12, tint: 0.45, col: [0.055, 0.055, 0.065] } });
+    items.push({ key: 'bar', rect: box.bar, geom: { radius: box.bar[3] / 2, thickness: 20 },
+      opt: { frost: 0.12, tint: 0.45, pinch, col: [0.055, 0.055, 0.065] } });
+    items.push({ key: 'circle', rect: box.circle, geom: { kind: 1, capR: box.circle[2] / 2, thickness: 20 },
+      opt: { frost: 0.12, tint: 0.45, pinch, col: [0.055, 0.055, 0.065] } });
+    /* capsula blu della tab attiva */
+    items.push({ key: 'lens', rect: box.lens, geom: { kind: 1, capR: box.lens[3] / 2, thickness: 16 },
+      opt: { frost: 0.14, tint: 0.52, lens: true, col: [0.09, 0.25, 0.62], pinch } });
+  }
+
+  Glass.render(items);
+}
+
+function loop(t) { frame(t); requestAnimationFrame(loop); }
+
+/* ------------------------------------------------------------------- boot */
+Glass.resize();
+inited = false;
+document.getElementById('fg').getContext('2d');
+
+window.__lg = {
+  state: App,
+  get errors() { return Glass.errors; },
+  get ready() { return Glass.ready; },
+  frame, resize: () => { Glass.resize(); inited = false; },
+  box: () => box,
+  hits: () => UI.hits(),
+  tap: tapAt,
+  setView: go,
+  play: (i) => playTrack(TRACKS[i]),
+  seek: (s) => Audio_.seek(s),
+  audio: Audio_,
+  UI,
+  glass: Glass,
+  probe: (x, y) => Glass.probe(px(x), y * S),
+  springs: () => ({ lens: lensX.value, lensTarget: lensX.target, pressure: pressure.value, pressureTarget: pressure.target, sway: sway.value }),
+  toPx: px, toDp: dp,
+  get S() { return S; },
+  get APPX() { return APPX; },
+  get VW() { return VW; },
+  get VH() { return VH; }
+};
+
+requestAnimationFrame((t) => { last = t; loop(t); });
+
+/* PWA: installabile come app (solo su https / localhost) */
+if ('serviceWorker' in navigator &&
+    (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+</script>
+</body>
+</html>

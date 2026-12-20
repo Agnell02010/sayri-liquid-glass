@@ -1,0 +1,14 @@
+{
+  "name": "DrizL Music",
+  "short_name": "DrizL",
+  "description": "Clone demo di DrizL Music con liquid glass",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "assets/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

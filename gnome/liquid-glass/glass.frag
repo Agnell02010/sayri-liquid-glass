@@ -48,6 +48,19 @@ uniform float rim_intensity;
 uniform float rim_directional_power;
 uniform float rim_power;
 uniform float rim_light_color_intensity;
+// Mac reference rim: white light on the top/bottom edges that turns the
+// corners and lies over the dark inner edge. 0 = off (PulsarOS untouched).
+uniform float mac_rim;
+// Mac backdrop behind the control centre: a rounded rect in monitor coords
+// where the blurred backdrop fades in from 0 (edge) to 1 (inside), drawn
+// under the pods so the transition has no visible boundary.
+uniform float mac_bg;
+uniform float mac_bg_cx;
+uniform float mac_bg_cy;
+uniform float mac_bg_hw;
+uniform float mac_bg_hh;
+uniform float mac_bg_radius;
+uniform float mac_bg_feather;
 uniform float sheen_intensity;
 uniform float shininess;
 // On/off for the rim, specular and sheen. Application windows turn it off and
@@ -64,6 +77,9 @@ uniform float corner_smoothing_enabled;
 uniform float ao_intensity; // 0 = none, 1 = fully black at the edge
 uniform float ao_radius;    // px inward over which the band fades out
 uniform float light_angle_deg;
+// Edge light tilt in degrees (-40..40), written by the rim tilt timer.
+// 0 = the original horizontal / light-angle rim.
+uniform float rim_tilt_deg;
 uniform float shadow_radius;
 uniform float shadow_intensity;
 // Room (px) the drop shadow has outside the glass before the actor clips it.
@@ -140,6 +156,7 @@ uniform float region_x[MAX_GLASS_REGIONS]; // includes the padding
 uniform float region_y[MAX_GLASS_REGIONS];
 uniform float region_w[MAX_GLASS_REGIONS];
 uniform float region_h[MAX_GLASS_REGIONS];
+uniform float region_radius[MAX_GLASS_REGIONS]; // per-pod radius; <=0 falls back to corner_radius
 uniform float region_tint_r[MAX_GLASS_REGIONS]; // the element's own colour
 uniform float region_tint_g[MAX_GLASS_REGIONS];
 uniform float region_tint_b[MAX_GLASS_REGIONS];
@@ -210,12 +227,13 @@ float sdRoundRect(vec2 p, vec2 b, vec2 corner) {
 // The region this pixel is most inside of, with its local frame and colours.
 // Far outside every region the local position stays large, which main()
 // already treats as transparent.
-void findActiveRegion(vec2 pixel_coord, float pad, out vec2 outLocalPos, out vec2 outBoxSize, out vec3 outTint, out float outBaseStrength) {
+void findActiveRegion(vec2 pixel_coord, float pad, out vec2 outLocalPos, out vec2 outBoxSize, out vec3 outTint, out float outBaseStrength, out float outRadius) {
     float bestD = 1.0e6;
     outLocalPos = vec2(1.0e6);
     outBoxSize = vec2(1.0);
     outTint = vec3(1.0);
     outBaseStrength = 0.0;
+    outRadius = corner_radius;
 
     int count = int(min(region_count, float(MAX_GLASS_REGIONS)));
 
@@ -231,12 +249,16 @@ void findActiveRegion(vec2 pixel_coord, float pad, out vec2 outLocalPos, out vec
         vec2 rBox = max(actual_size * 0.5, vec2(1.0));
 
         // Picking the region needs no continuous corners; main() measures the
-        // chosen one with them.
-        float d = sdCircleRoundRect(rLocal, rBox, corner_radius);
+        // chosen one with them. Each pod may carry its own radius (a round
+        // button needs half its size, a pill a small corner) because macOS
+        // shapes them differently; 0 means "use the global setting".
+        float rr = region_radius[i] > 0.5 ? region_radius[i] : corner_radius;
+        float d = sdCircleRoundRect(rLocal, rBox, rr);
         if (d < bestD) {
             bestD = d;
             outLocalPos = rLocal;
             outBoxSize = rBox;
+            outRadius = rr;
             outTint = vec3(region_tint_r[i], region_tint_g[i], region_tint_b[i]);
             outBaseStrength = region_base_strength[i];
         }
@@ -671,14 +693,38 @@ void main() {
     // Width of the antialiased edge.
     float edgeFeather = max(edge_smoothing, 0.75);
 
+    // Mac control-centre backdrop: pure blurred wallpaper with a smooth
+    // 0..1 gradient mask, semi-transparent so it cross-fades with the sharp
+    // wallpaper behind. Drawn under every pod (see the combines below).
+    float macBgA = 0.0;
+    vec3 macBgPrem = vec3(0.0);
+    if (mac_bg > 0.5) {
+        vec2 bgp = pixel_coord - vec2(mac_bg_cx, mac_bg_cy);
+        float bd = sdCircleRoundRect(bgp, vec2(mac_bg_hw, mac_bg_hh), mac_bg_radius);
+        if (bd < mac_bg_feather) {
+            float bt = 1.0 - smoothstep(0.0, max(mac_bg_feather, 0.001), bd);
+            bt = bt * bt * (3.0 - 2.0 * bt);
+            if (bt > 0.001) {
+                vec3 bc = texture2D(cogl_sampler1, blurUV(uv, resolution)).rgb;
+                bc = applySCB(bc, brightness, contrast, saturation);
+                // Only a touch of darkening (about 1%).
+                bc = mix(bc, vec3(tint_r, tint_g, tint_b), tint_strength * 0.05);
+                macBgA = bt;
+                macBgPrem = bc * bt;
+            }
+        }
+    }
+
     vec2 local_pos;
     vec2 box_size;
     vec3 activeTint;
     // The element's own colour strength; 0 outside multi-region mode.
     float activeBaseStrength = 0.0;
+    // Radius of the shape being drawn: the global one, or the pod's own.
+    float activeRadius = corner_radius;
 
     if (multi_region_mode > 0.5) {
-        findActiveRegion(pixel_coord, padding, local_pos, box_size, activeTint, activeBaseStrength);
+        findActiveRegion(pixel_coord, padding, local_pos, box_size, activeTint, activeBaseStrength, activeRadius);
     } else {
         // The actor can be much larger than the glass (a monitor-sized
         // capture), so the shape comes from dock_*, not from the resolution.
@@ -697,7 +743,7 @@ void main() {
         activeTint = vec3(tint_r, tint_g, tint_b);
     }
 
-    vec2 corner = cornerShape(box_size, corner_radius);
+    vec2 corner = cornerShape(box_size, activeRadius);
     float d = sdRoundRect(local_pos, box_size, corner);
 
     float lensBand = lensBandFor(min(box_size.x, box_size.y));
@@ -730,6 +776,10 @@ void main() {
     // shadow, so there it starts right at the edge.
     float shadowReach = (multi_region_mode > 0.5) ? 0.0 : max(shadow_max_radius, 5.0);
     if (early_exit_enabled > 0.5 && debug_view < 0.5 && d >= max(shadowReach, edgeFeather)) {
+        if (macBgA > 0.001) {
+            cogl_color_out = vec4(macBgPrem, macBgA) * cogl_color_in;
+            return;
+        }
         cogl_color_out = vec4(0.0);
         return;
     }
@@ -988,7 +1038,13 @@ void main() {
 
     float rimDot = 1.0 - max(dot(normal, viewDir), 0.0);
     float rimFresnel = pow(max(rimDot, 0.0), max(rim_power, 0.001));
-    float lightMask = pow(abs(dot(normal, lightDir)), max(rim_directional_power, 1.0));
+    float rimTiltRad = radians(rim_tilt_deg);
+    vec2 rimLightXY = vec2(cos(lightAngleRad), sin(lightAngleRad));
+    vec2 rimLightXYTilt = vec2(
+        rimLightXY.x * cos(rimTiltRad) - rimLightXY.y * sin(rimTiltRad),
+        rimLightXY.x * sin(rimTiltRad) + rimLightXY.y * cos(rimTiltRad));
+    vec3 rimLightDir = normalize(vec3(rimLightXYTilt, 0.38));
+    float lightMask = pow(abs(dot(normal, rimLightDir)), max(rim_directional_power, 1.0));
 
     // The inner shadow falls where the rim light does not, as on macOS. With
     // the surface light off it runs all the way round.
@@ -998,6 +1054,37 @@ void main() {
     float rimShape = mix(pow(edgeBand, 0.85), rimFresnel, 0.55) * edgeBand;
     float finalRimLight = rimShape * lightMask * rim_intensity * rim_light_color_intensity;
     finalRimLight *= response;
+
+    // Mac rim: a crisp white line at the outline plus a softer bloom inward.
+    // Top and bottom are strongest; the corners catch about half of it and
+    // the sides almost none, so the dark AO edge stays there. It is blended
+    // in last, over the AO-darkened base, so it lightens the black too.
+    vec3 macRimLight = vec3(0.0);
+    if (mac_rim > 0.5 && surface_light_enabled > 0.5) {
+        float macEdge = max(-d, 0.0);
+        float macBand = (1.0 - smoothstep(0.0, safeRimWidth, macEdge)) * step(0.0005, rim_width);
+        // Outward alignment with the vertical axis: 1 on the top/bottom
+        // flats, ~0.71 on the corners, 0 on the sides (black stays there).
+        // The white line follows the tilted axis: at 0 it sits on the top and
+        // bottom edges, at +-40 degrees it leans to the side.
+        float macTiltRad = radians(rim_tilt_deg);
+        vec2 macAxis = vec2(-sin(macTiltRad), cos(macTiltRad));
+        vec2 macPerp = vec2(macAxis.y, -macAxis.x);
+        float macNxy = length(normal.xy);
+        float macVert = abs(dot(normal.xy, macAxis)) / max(macNxy, 1e-3);
+        float macDir = pow(macVert, max(rim_directional_power, 0.8)) *
+            smoothstep(0.08, 0.55, macVert);
+        float macDirSoft = pow(macVert, 1.05) * smoothstep(0.06, 0.42, macVert);
+        float macCrisp = mix(pow(macBand, 0.80), rimFresnel, 0.45) * macBand * macDir;
+        float macSoftBand = 1.0 - smoothstep(0.0, safeRimWidth * 2.8, macEdge);
+        float macSoft = macSoftBand * macSoftBand * insideMask * macDirSoft;
+        // Along the top/bottom edge: strongest at the middle of the side and
+        // fading out towards the corners, as the light disperses.
+        float macH = abs(dot(normal.xy, macPerp)) / max(macNxy, 1e-3);
+        float macCenter = mix(1.0, 0.66, smoothstep(0.04, 0.72, macH));
+        float macAmt = (macCrisp * 0.64 + macSoft * 0.24) * macCenter;
+        macRimLight = vec3(1.0, 0.975, 0.93) * macAmt * rim_intensity * rim_light_color_intensity;
+    }
 
     float specularDot = max(dot(reflectDir, viewDir), 0.0);
     float specularLight = pow(specularDot, max(shininess, 1.0));
@@ -1056,6 +1143,11 @@ void main() {
     float cursorRim = (1.0 - smoothstep(0.0, CURSOR_RIM_WIDTH, abs(d))) *
         insideMask * rimLobe * cursorFalloff * cursorAmount;
     addedLightVec += vec3(1.0, 0.98, 0.94) * cursorRim * CURSOR_GAIN;
+    // Mac rim joins the surface light before the backdrop-hue pass, so it
+    // keeps the colour of what is behind and reads as light instead of white
+    // paint (backdropHighlight).
+    if (mac_rim > 0.5)
+        addedLightVec += macRimLight * insideMask;
     addedLight = dot(addedLightVec, vec3(0.2126, 0.7152, 0.0722));
 
     // Screen blend, which cannot blow out a white background the way adding
@@ -1074,12 +1166,19 @@ void main() {
     if (highlight_backdrop_color > 0.5 && addedLight > 0.0 && alpha > 0.0)
         litColor = backdropHighlight(baseColor, litColor, addedLight);
 
+
     // Glass over shadow in premultiplied alpha. Cogl adds src.rgb regardless
     // of src.a, so a colour emitted at zero coverage would tint the whole
     // actor.
     float shadowContribution = shadowAlpha * (1.0 - alpha);
     vec3 finalRgb   = litColor * alpha + shadowColor * shadowContribution;
     float finalAlpha = alpha + shadowContribution;
+
+    // Mac backdrop under the pod glass (over: premultiplied).
+    if (macBgA > 0.001) {
+        finalRgb = finalRgb + macBgPrem * (1.0 - finalAlpha);
+        finalAlpha = finalAlpha + macBgA * (1.0 - finalAlpha);
+    }
 
     // Scaled by the coverage to keep the colour premultiplied.
     finalRgb = max(finalRgb + ditherLSB(pixel_coord) * finalAlpha, 0.0);

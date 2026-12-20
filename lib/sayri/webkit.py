@@ -23,6 +23,7 @@ import mimetypes
 import os
 import urllib.parse
 
+import cairo
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -215,6 +216,20 @@ class _XSizeHints(ctypes.Structure):
     ]
 
 
+class _XWMHints(ctypes.Structure):
+    _fields_ = [
+        ("flags", ctypes.c_long),
+        ("input", ctypes.c_int),
+        ("initial_state", ctypes.c_int),
+        ("icon_pixmap", ctypes.c_ulong),
+        ("icon_window", ctypes.c_ulong),
+        ("icon_x", ctypes.c_int),
+        ("icon_y", ctypes.c_int),
+        ("icon_mask", ctypes.c_ulong),
+        ("window_group", ctypes.c_ulong),
+    ]
+
+
 class _XClientMessageEvent(ctypes.Structure):
     _fields_ = [
         ("type", ctypes.c_int),
@@ -252,10 +267,172 @@ class _XRRMonitorInfo(ctypes.Structure):
     ]
 
 
+# One X11 connection and the last monitor rect, reused by the per-frame glass
+# sync.  Opening a display and querying XRandR on every animation frame was
+# both slow and noisy; the GTK main loop is single-threaded, so the cached
+# connection is only ever touched from that thread.
+_X11: dict[str, object] = {
+    "dpy": None, "mon": None, "opacity_atom": None,
+    "moveresize_atom": None, "root": None,
+}
+
+
+def _x11_display(libx11):
+    dpy = _X11["dpy"]
+    if not dpy:
+        dpy = libx11.XOpenDisplay(None)
+        _X11["dpy"] = dpy
+    return dpy
+
+
+def move_glass_host(win: Gtk.Window, *, left_margin: int, top_margin: int,
+                    width: int, height: int,
+                    opacity: float | None = None) -> bool:
+    """Cheap per-frame update for an already-mapped Liquid Glass host.
+
+    Only geometry and opacity are touched: window type, EWMH states and input
+    hints are set once by :func:`pin_glass_host`.  ``left_margin``/``top_margin``
+    are monitor-relative logical pixels, like in ``pin_x11_window``.
+    """
+    try:
+        libx11 = ctypes.cdll.LoadLibrary("libX11.so.6")
+        libx11.XOpenDisplay.restype = ctypes.c_void_p
+        libx11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        libx11.XInternAtom.restype = ctypes.c_ulong
+        libx11.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p,
+                                       ctypes.c_int]
+        libx11.XChangeProperty.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong,
+            ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_int,
+        ]
+        libx11.XMoveResizeWindow.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_int,
+            ctypes.c_uint, ctypes.c_uint,
+        ]
+        libx11.XSetWMNormalHints.restype = None
+        libx11.XSetWMNormalHints.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(_XSizeHints)
+        ]
+        libx11.XDefaultRootWindow.restype = ctypes.c_ulong
+        libx11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        libx11.XSendEvent.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_long,
+            ctypes.POINTER(_XEvent),
+        ]
+        libx11.XSendEvent.restype = ctypes.c_int
+        libx11.XFlush.argtypes = [ctypes.c_void_p]
+
+        native = win.get_native()
+        surface = native.get_surface() if native is not None else None
+        if surface is None:
+            return False
+        from gi.repository import GdkX11
+        if not isinstance(surface, GdkX11.X11Surface):
+            return False
+        xid = surface.get_xid()
+        dpy = _x11_display(libx11)
+        if not dpy:
+            return False
+
+        mon = _X11["mon"] or (0, 0, 1920, 1080)
+        mon_x, mon_y = mon[0], mon[1]
+        scale = 1.0
+        try:
+            scale = float(surface.get_scale())
+        except Exception:  # noqa: BLE001
+            pass
+        x = max(mon_x, mon_x + int(left_margin * scale))
+        y = mon_y + int(top_margin * scale)
+        w = max(1, int(width * scale))
+        h = max(1, int(height * scale))
+        # Mutter only honours a client position request when the window asks
+        # for it through WM_NORMAL_HINTS (USPosition | PPosition); without the
+        # hint it resizes the client but keeps the WM-chosen frame position.
+        hints = _XSizeHints()
+        hints.flags = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3)
+        hints.x = x
+        hints.y = y
+        hints.width = w
+        hints.height = h
+        libx11.XSetWMNormalHints(dpy, xid, ctypes.byref(hints))
+        libx11.XMoveResizeWindow(dpy, xid, x, y, w, h)
+
+        # Mutter keeps the WM-chosen position for NORMAL windows unless the
+        # move is requested through EWMH: a bare XMoveResizeWindow resizes the
+        # client but the frame stays put.  This message is what actually makes
+        # the host follow the pill/card during the animation.
+        root = _X11["root"]
+        if not root:
+            root = libx11.XDefaultRootWindow(dpy)
+            _X11["root"] = root
+        mr_atom = _X11["moveresize_atom"]
+        if not mr_atom:
+            mr_atom = libx11.XInternAtom(
+                dpy, b"_NET_MOVERESIZE_WINDOW", 0
+            )
+            _X11["moveresize_atom"] = mr_atom
+        ev = _XEvent()
+        ev.type = 33  # ClientMessage
+        ev.xclient.type = 33
+        ev.xclient.send_event = 1
+        ev.xclient.display = dpy
+        ev.xclient.window = xid
+        ev.xclient.message_type = mr_atom
+        ev.xclient.format = 32
+        # x, y, width, height specified; source = 1 (normal application).
+        ev.xclient.data_l[0] = 0x0F00 | (1 << 12)
+        ev.xclient.data_l[1] = x
+        ev.xclient.data_l[2] = y
+        ev.xclient.data_l[3] = w
+        ev.xclient.data_l[4] = h
+        libx11.XSendEvent(
+            dpy, root, 0,
+            0x00100000 | 0x00080000,  # SubstructureRedirect | Notify
+            ctypes.byref(ev),
+        )
+
+        if opacity is not None:
+            atom = _X11["opacity_atom"]
+            if not atom:
+                atom = libx11.XInternAtom(
+                    dpy, b"_NET_WM_WINDOW_OPACITY", 0
+                )
+                _X11["opacity_atom"] = atom
+            value = ctypes.c_ulong(
+                max(0, min(0xFFFFFFFF, int(round(float(opacity) * 0xFFFFFFFF))))
+            )
+            libx11.XChangeProperty(
+                dpy, xid, atom, 6, 32, 0,  # XA_CARDINAL
+                ctypes.cast(ctypes.byref(value), ctypes.c_void_p), 1,
+            )
+        # Flush *and* wait for the server: GTK issues its own configure
+        # request for the same surface right after this call, and without a
+        # round trip it could be applied *after* our move and win.
+        libx11.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        libx11.XSync(dpy, 0)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print("[sayri] move_glass_host failed:", exc, flush=True)
+        return False
+
+
 def pin_x11_window(win: Gtk.Window, *, top_margin: int = 44,
                    left_margin: int | None = None,
-                   right_margin: int = 16, width: int, height: int) -> bool:
-    """Position an X11/XWayland window at the top of the PRIMARY monitor."""
+                   right_margin: int = 16, width: int, height: int,
+                   window_types: tuple[str, ...] = ("utility", "notification"),
+                   above: bool = True, click_through: bool = False,
+                   connect: bool = True,
+                   opacity: float | None = None) -> bool:
+    """Position an X11/XWayland window at the top of the PRIMARY monitor.
+
+    `window_types` lets the caller pick the EWMH window type.  The Liquid Glass
+    GNOME extension only paints NORMAL/DIALOG/MODAL_DIALOG windows, so the
+    transparent glass hosts created by overlay.py use ("normal",).
+
+    `above=False` keeps the window out of the always-on-top layer (the real
+    Sayri overlay stays above it), and `click_through=True` gives the window an
+    empty input region so it can never steal a click from the bar or card.
+    """
     try:
         libx11 = ctypes.cdll.LoadLibrary("libX11.so.6")
         libx11.XInitThreads()
@@ -278,6 +455,10 @@ def pin_x11_window(win: Gtk.Window, *, top_margin: int = 44,
         libx11.XSetWMNormalHints.restype = None
         libx11.XSetWMNormalHints.argtypes = [
             ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(_XSizeHints)
+        ]
+        libx11.XSetWMHints.restype = None
+        libx11.XSetWMHints.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(_XWMHints)
         ]
         libx11.XSendEvent.argtypes = [
             ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_long, ctypes.POINTER(_XEvent)
@@ -331,7 +512,7 @@ def pin_x11_window(win: Gtk.Window, *, top_margin: int = 44,
             except Exception:
                 return
 
-            dpy = libx11.XOpenDisplay(None)
+            dpy = _x11_display(libx11)
             if not dpy:
                 return
 
@@ -405,6 +586,7 @@ def pin_x11_window(win: Gtk.Window, *, top_margin: int = 44,
                     mon_h = geom.height * scale
                 else:
                     mon_x, mon_y, mon_w, mon_h = 0, 0, 1920, 1080
+            _X11["mon"] = (mon_x, mon_y, mon_w, mon_h)
 
             # Determine actual window size in X11 device pixels
             x_geom_root = ctypes.c_ulong()
@@ -459,40 +641,100 @@ def pin_x11_window(win: Gtk.Window, *, top_margin: int = 44,
             state_skip_tb = libx11.XInternAtom(dpy, b"_NET_WM_STATE_SKIP_TASKBAR", 0)
             state_skip_pg = libx11.XInternAtom(dpy, b"_NET_WM_STATE_SKIP_PAGER", 0)
 
-            states = (ctypes.c_ulong * 4)(state_above, state_sticky, state_skip_tb, state_skip_pg)
+            state_atoms = []
+            if above:
+                state_atoms.append(state_above)
+            # Put the skip states first: the EWMH client message below can
+            # carry only two atoms, and Mutter tends to drop SKIP_PAGER if it
+            # is not in that first pair.
+            state_atoms.extend([state_skip_tb, state_skip_pg, state_sticky])
+            states = (ctypes.c_ulong * len(state_atoms))(*state_atoms)
             libx11.XChangeProperty(
-                dpy, xid, net_wm_state, XA_ATOM, 32, 2,
-                ctypes.cast(states, ctypes.c_void_p), 4
+                dpy, xid, net_wm_state, XA_ATOM, 32, 0,
+                ctypes.cast(states, ctypes.c_void_p), len(state_atoms)
             )
 
-            # Set UTILITY / NOTIFICATION window type so Mutter pins it and manages focus properly
+            if click_through:
+                # Tell the window manager this window never wants input focus.
+                # Without it Mutter focuses the first host on map and the
+                # overlay's focus-out handler closes the bar.
+                hints_in = _XWMHints()
+                hints_in.flags = 1 << 0  # InputHint
+                hints_in.input = 0
+                libx11.XSetWMHints(dpy, xid, ctypes.byref(hints_in))
+                # WM_HINTS alone is not enough: Mutter still focuses a new
+                # normal window.  A zero user time means "do not focus on
+                # map", so the host never steals the entry's focus.
+                net_wm_user_time = libx11.XInternAtom(
+                    dpy, b"_NET_WM_USER_TIME", 0
+                )
+                zero = ctypes.c_ulong(0)
+                libx11.XChangeProperty(
+                    dpy, xid, net_wm_user_time, 6, 32, 0,  # XA_CARDINAL
+                    ctypes.cast(ctypes.byref(zero), ctypes.c_void_p), 1,
+                )
+
+            if click_through:
+                try:
+                    surface.set_input_region(cairo.Region())
+                except Exception:  # noqa: BLE001
+                    pass
+
+            # EWMH window type.  The real Sayri overlay is a Utility/Notification
+            # window (Mutter pins it and leaves it out of the task switcher).
+            # The transparent Liquid Glass hosts use NORMAL instead, because the
+            # GNOME extension only paints NORMAL/DIALOG/MODAL_DIALOG windows.
             net_wm_wtype = libx11.XInternAtom(dpy, b"_NET_WM_WINDOW_TYPE", 0)
-            wtype_utility = libx11.XInternAtom(dpy, b"_NET_WM_WINDOW_TYPE_UTILITY", 0)
-            wtype_notification = libx11.XInternAtom(dpy, b"_NET_WM_WINDOW_TYPE_NOTIFICATION", 0)
-            wtypes = (ctypes.c_ulong * 2)(wtype_utility, wtype_notification)
-            libx11.XChangeProperty(
-                dpy, xid, net_wm_wtype, XA_ATOM, 32, 2,
-                ctypes.cast(wtypes, ctypes.c_void_p), 2
-            )
+            wtype_atoms = [
+                libx11.XInternAtom(
+                    dpy, f"_NET_WM_WINDOW_TYPE_{wt.upper()}".encode(), 0
+                )
+                for wt in window_types
+            ]
+            if wtype_atoms:
+                wtypes = (ctypes.c_ulong * len(wtype_atoms))(*wtype_atoms)
+                libx11.XChangeProperty(
+                    dpy, xid, net_wm_wtype, XA_ATOM, 32, 0,
+                    ctypes.cast(wtypes, ctypes.c_void_p), len(wtype_atoms)
+                )
 
             # Send EWMH ClientMessage to Root Window to notify Mutter window manager
             mask = 0x00100000 | 0x00080000  # SubstructureRedirectMask | SubstructureNotifyMask
 
-            ev = _XEvent()
-            ev.type = 33  # ClientMessage
-            ev.xclient.type = 33
-            ev.xclient.serial = 0
-            ev.xclient.send_event = 1
-            ev.xclient.display = dpy
-            ev.xclient.window = xid
-            ev.xclient.message_type = net_wm_state
-            ev.xclient.format = 32
-            ev.xclient.data_l[0] = 1  # _NET_WM_STATE_ADD
-            ev.xclient.data_l[1] = state_above
-            ev.xclient.data_l[2] = state_sticky
-            ev.xclient.data_l[3] = 1
-            ev.xclient.data_l[4] = 0
-            libx11.XSendEvent(dpy, root, 0, mask, ctypes.byref(ev))
+            # A single EWMH message carries at most two state atoms; send one
+            # message per pair so none of the states is silently dropped.
+            for start in range(0, len(state_atoms), 2):
+                pair = state_atoms[start:start + 2]
+                ev = _XEvent()
+                ev.type = 33  # ClientMessage
+                ev.xclient.type = 33
+                ev.xclient.serial = 0
+                ev.xclient.send_event = 1
+                ev.xclient.display = dpy
+                ev.xclient.window = xid
+                ev.xclient.message_type = net_wm_state
+                ev.xclient.format = 32
+                ev.xclient.data_l[0] = 1  # _NET_WM_STATE_ADD
+                ev.xclient.data_l[1] = pair[0] if pair else 0
+                ev.xclient.data_l[2] = pair[1] if len(pair) > 1 else 0
+                ev.xclient.data_l[3] = 1
+                ev.xclient.data_l[4] = 0
+                libx11.XSendEvent(dpy, root, 0, mask, ctypes.byref(ev))
+
+            if opacity is not None:
+                # Mutter multiplies the window actor (and therefore the glass
+                # the extension inserts below its surface) by this value, so
+                # the host can fade in together with the Cairo surface.
+                net_wm_opacity = libx11.XInternAtom(
+                    dpy, b"_NET_WM_WINDOW_OPACITY", 0
+                )
+                value = ctypes.c_ulong(
+                    max(0, min(0xFFFFFFFF, int(round(float(opacity) * 0xFFFFFFFF))))
+                )
+                libx11.XChangeProperty(
+                    dpy, xid, net_wm_opacity, 6, 32, 0,  # XA_CARDINAL
+                    ctypes.cast(ctypes.byref(value), ctypes.c_void_p), 1,
+                )
 
             # Send _NET_MOVERESIZE_WINDOW message
             net_moveresize = libx11.XInternAtom(dpy, b"_NET_MOVERESIZE_WINDOW", 0)
@@ -513,16 +755,135 @@ def pin_x11_window(win: Gtk.Window, *, top_margin: int = 44,
             ev_mr.xclient.data_l[4] = actual_h
             libx11.XSendEvent(dpy, root, 0, mask, ctypes.byref(ev_mr))
 
-            libx11.XRaiseWindow(dpy, xid)
+            if above:
+                libx11.XRaiseWindow(dpy, xid)
             libx11.XFlush(dpy)
-            libx11.XCloseDisplay(dpy)
+            # The connection is cached in _X11 and reused by move_glass_host(),
+            # so it is intentionally not closed here.
         except Exception as exc:  # noqa: BLE001
             print(f"[sayri] warning while positioning X11 window: {exc}")
 
-    win.connect("realize", lambda *_: GLib.idle_add(_apply_position))
-    win.connect("map", lambda *_: (GLib.idle_add(_apply_position), GLib.timeout_add(100, _apply_position)))
+    if connect:
+        win.connect("realize", lambda *_: GLib.idle_add(_apply_position))
+        win.connect("map", lambda *_: (GLib.idle_add(_apply_position), GLib.timeout_add(100, _apply_position)))
     setattr(win, "_reassert_x11_position", _apply_position)
     return True
+
+
+def focus_x11_window(win: Gtk.Window) -> bool:
+    """Give keyboard focus back to an X11 toplevel.
+
+    Mapping or moving a transparent glass host can make Mutter activate it for
+    a moment.  ``Gtk.Window.present()`` alone does not always undo that, so
+    this sets X input focus directly (RevertToParent, CurrentTime); Mutter
+    then updates ``_NET_ACTIVE_WINDOW`` as well.
+    """
+    try:
+        native = win.get_native()
+        surface = native.get_surface() if native is not None else None
+        if surface is None:
+            return False
+        from gi.repository import GdkX11
+        if not isinstance(surface, GdkX11.X11Surface):
+            return False
+        xid = surface.get_xid()
+        libx11 = ctypes.cdll.LoadLibrary("libX11.so.6")
+        libx11.XOpenDisplay.restype = ctypes.c_void_p
+        libx11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        libx11.XSetInputFocus.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong
+        ]
+        libx11.XFlush.argtypes = [ctypes.c_void_p]
+        libx11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+        dpy = libx11.XOpenDisplay(None)
+        if not dpy:
+            return False
+        libx11.XSetInputFocus(dpy, xid, 2, 0)  # RevertToParent, CurrentTime
+        libx11.XFlush(dpy)
+        libx11.XCloseDisplay(dpy)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def clear_x11_attention(win: Gtk.Window) -> bool:
+    """Remove ``_NET_WM_STATE_DEMANDS_ATTENTION`` from an X11 window.
+
+    When Mutter refuses a host's map-time focus request it flags the host as
+    demanding attention.  The host is invisible and click-through, so that
+    flag would only make GNOME show a spurious urgency hint.
+    """
+    try:
+        native = win.get_native()
+        surface = native.get_surface() if native is not None else None
+        if surface is None:
+            return False
+        from gi.repository import GdkX11
+        if not isinstance(surface, GdkX11.X11Surface):
+            return False
+        xid = surface.get_xid()
+        libx11 = ctypes.cdll.LoadLibrary("libX11.so.6")
+        libx11.XOpenDisplay.restype = ctypes.c_void_p
+        libx11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        libx11.XDefaultRootWindow.restype = ctypes.c_ulong
+        libx11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        libx11.XInternAtom.restype = ctypes.c_ulong
+        libx11.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+        libx11.XSendEvent.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_long,
+            ctypes.POINTER(_XEvent),
+        ]
+        libx11.XSendEvent.restype = ctypes.c_int
+        libx11.XFlush.argtypes = [ctypes.c_void_p]
+        libx11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+        dpy = libx11.XOpenDisplay(None)
+        if not dpy:
+            return False
+        root = libx11.XDefaultRootWindow(dpy)
+        net_wm_state = libx11.XInternAtom(dpy, b"_NET_WM_STATE", 0)
+        attention = libx11.XInternAtom(
+            dpy, b"_NET_WM_STATE_DEMANDS_ATTENTION", 0
+        )
+        ev = _XEvent()
+        ev.type = 33  # ClientMessage
+        ev.xclient.type = 33
+        ev.xclient.send_event = 1
+        ev.xclient.display = dpy
+        ev.xclient.window = xid
+        ev.xclient.message_type = net_wm_state
+        ev.xclient.format = 32
+        ev.xclient.data_l[0] = 0  # _NET_WM_STATE_REMOVE
+        ev.xclient.data_l[1] = attention
+        ev.xclient.data_l[2] = 0
+        ev.xclient.data_l[3] = 1  # source: normal application
+        mask = 0x00100000 | 0x00080000  # SubstructureRedirect | Notify
+        libx11.XSendEvent(dpy, root, 0, mask, ctypes.byref(ev))
+        libx11.XFlush(dpy)
+        libx11.XCloseDisplay(dpy)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def pin_glass_host(win: Gtk.Window, *, top_margin: int, left_margin: int,
+                   width: int, height: int,
+                   opacity: float | None = None) -> bool:
+    """Position a transparent NORMAL window used as a Liquid Glass host.
+
+    The GNOME extension paints its glass *behind* the window, so these hosts
+    are click-through, non-focusable and never always-on-top: the real Sayri
+    overlay stays above them and its translucent bar/card shows the glass.
+
+    NORMAL (not DIALOG) is used because Mutter keeps ``_NET_WM_STATE_SKIP_TASKBAR``
+    on normal windows; with DIALOG it drops that state.  The extension accepts
+    NORMAL windows as well.
+    """
+    return pin_x11_window(
+        win, top_margin=top_margin, left_margin=left_margin,
+        width=width, height=height,
+        window_types=("normal",), above=False, click_through=True,
+        connect=False, opacity=opacity,
+    )
 
 
 def pin_window(win: Gtk.Window, *, top_margin: int = 44,

@@ -24,7 +24,7 @@ if [[ ! -d "$DEST" ]]; then
 fi
 
 STAMP="$(date +%Y%m%d-%H%M%S)"
-for f in cajita.py indicator.py overlay.py webkit.py; do
+for f in cajita.py indicator.py overlay.py webkit.py glass_host.py; do
   if [[ ! -f "$SRC/$f" ]]; then
     echo "missing $SRC/$f" >&2
     exit 1

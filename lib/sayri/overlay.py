@@ -13,7 +13,10 @@ gi.require_version("WebKit", "6.0")
 from gi.repository import Gdk, GLib, Gtk, WebKit  # noqa: E402
 
 from .cajita import BAR_HEIGHT, BAR_WIDTH, SayriCajita
+from .glass_host import GlassHost, liquid_glass_available
 from .webkit import (
+    clear_x11_attention,
+    focus_x11_window,
     get_primary_geometry_gnome,
     pin_window,
     webview_setup,
@@ -152,10 +155,45 @@ class SayriOverlay:
         # window's real position on the monitor.
         self._sync_glass_origin()
 
+        # ── Liquid Glass extension hosts ─────────────────────────────
+        # Transparent DIALOG windows placed exactly under the bar and under the
+        # response card.  The GNOME extension paints its blurred glass behind
+        # them; the real overlay (always-on-top) reveals it through the
+        # translucent surfaces.
+        self._lg_available, self._lg_shadow_reach = liquid_glass_available()
+        # The window title carries the corner radius for the patched
+        # extension: the pill asks for a capsule (the shader clamps the huge
+        # value to half the shorter side), the card for a radius concentric
+        # with its 26 px Cairo corner.
+        card_radius = max(1.0, 26.0 - self._lg_inset())
+        self._lg_host_bar = GlassHost(
+            on_shown=self._on_glass_host_shown, title="sayri-glass-r9999"
+        )
+        self._lg_host_card = GlassHost(
+            on_shown=self._on_glass_host_shown,
+            title=f"sayri-glass-r{card_radius:g}",
+        )
+        self._lg_bar_enabled = True
+        self._lg_card_enabled = True
+        self._lg_last_check = 0.0
+        self._lg_anim_source = 0
+        for _widget in (self.cajita.pill_bg, self.cajita.card_bg):
+            # Streaming text grows the card between animation frames; keep the
+            # glass under it without waiting for the next 140 ms poll.
+            _widget.connect("notify::width", lambda *_: self._lg_sync_hosts())
+            _widget.connect("notify::height", lambda *_: self._lg_sync_hosts())
+        self.apply_glass_settings()
+        GLib.timeout_add(140, self._lg_tick)
+
         # Auto-hide on unfocus / click outside
         self._was_active = False
+        self._lg_focus_grace = 0.0
 
         def _do_auto_hide() -> None:
+            # A Liquid Glass host was just mapped and may briefly take focus;
+            # ignore that focus change while the entry is being re-focused.
+            if time.monotonic() - getattr(self, "_lg_focus_grace", 0.0) < 0.5:
+                return
             if hasattr(self.app, "_settings_proc") and self.app._settings_proc and self.app._settings_proc.poll() is None:
                 return
             cfg = getattr(self.app, "cfg", None)
@@ -192,6 +230,224 @@ class SayriOverlay:
             self.cajita.card_bg.set_screen_origin(self._left_margin, card_y)
         except Exception:
             pass
+
+    # ── Liquid Glass extension hosts ────────────────────────────────
+    def _lg_tick(self) -> bool:
+        # Pick up extension enable/disable or a re-applied compatibility patch
+        # without requiring a Sayri restart.  Reading the schema/file every
+        # 140 ms would be wasteful, so do it at most every two seconds.
+        now = time.monotonic()
+        if now - getattr(self, "_lg_last_check", 0.0) >= 2.0:
+            self._lg_last_check = now
+            before = (self._lg_available, self._lg_shadow_reach)
+            self.refresh_glass_availability()
+            if (self._lg_available, self._lg_shadow_reach) != before:
+                self.apply_glass_settings()
+        if getattr(self, "_lg_available", False):
+            self._lg_sync_hosts()
+            if not self._lg_anim_done():
+                self._lg_start_anim()
+        return True
+
+    # ── Liquid Glass animation driver ──────────────────────────────
+    def _lg_start_anim(self) -> None:
+        """Drive the hosts at 60 fps while a surface is animating."""
+        if not getattr(self, "_lg_available", False) or not self.is_visible:
+            return
+        if not getattr(self, "_lg_anim_source", 0):
+            self._lg_anim_source = GLib.timeout_add(16, self._lg_anim_tick)
+
+    def _lg_anim_tick(self) -> bool:
+        if not self.is_visible or not getattr(self, "_lg_available", False):
+            self._lg_anim_source = 0
+            return False
+        self._lg_sync_hosts()
+        if self._lg_anim_done():
+            self._lg_anim_source = 0
+            return False
+        return True
+
+    def _lg_anim_done(self) -> bool:
+        """True once the pill entrance and the card animation are over."""
+        pill = getattr(self.cajita, "pill_bg", None)
+        if pill is not None:
+            if getattr(pill, "_appear_tag", None):
+                return False
+            if float(getattr(pill, "_drop", 1.0)) < 0.999:
+                return False
+        if getattr(self.cajita, "_card_anim_tag", None):
+            return False
+        return True
+
+    def _lg_bounds(self, widget):
+        """Widget rect in window coordinates (None while not allocated)."""
+        try:
+            ok, rect = widget.compute_bounds(self.win)
+            if not ok:
+                return None
+            return (
+                rect.get_x(), rect.get_y(),
+                rect.get_width(), rect.get_height(),
+            )
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _lg_inset(self) -> int:
+        # No inset: the extension draws its glass body exactly on the host
+        # window rect (it only adds `padding` around it for blur/refraction
+        # and the shadow).  Insetting the host made the glass visibly smaller
+        # than the pill/card it sits behind, so the host must match the drawn
+        # body one-to-one.  The faint drop shadow can spill a few pixels
+        # outside the silhouette, which is far less noticeable than a smaller
+        # glass body.
+        return 0
+
+    def _set_external_glass(self, bar: bool, card: bool) -> None:
+        """Switch each Cairo body between wallpaper blur and compositor glass."""
+        try:
+            pill = self.cajita.pill_bg
+            if pill.external_glass != bar:
+                pill.external_glass = bar
+                pill.queue_draw()
+            card_bg = self.cajita.card_bg
+            if card_bg.external_glass != card:
+                card_bg.external_glass = card
+                card_bg.queue_draw()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _lg_sync_hosts(self) -> None:
+        if not getattr(self, "_lg_available", False) or not self.is_visible:
+            self._lg_host_bar.hide()
+            self._lg_host_card.hide()
+            self._set_external_glass(False, False)
+            return
+
+        inset = self._lg_inset()
+        bar_enabled = bool(getattr(self, "_lg_bar_enabled", True))
+        card_enabled = bool(getattr(self, "_lg_card_enabled", True))
+        self._lg_host_bar.set_enabled(bar_enabled)
+        self._lg_host_card.set_enabled(card_enabled)
+
+        # The host follows the *drawn* body every frame (position, size and
+        # opacity), so the compositor glass appears, grows and fades together
+        # with the pill and the card instead of popping in afterwards.
+        bar_on = False
+        if bar_enabled:
+            pill = self.cajita.pill_bg
+            body = pill.body_rect()
+            bounds = self._lg_bounds(pill)
+            if body is not None and bounds is not None:
+                bx, by, bw, bh = body
+                width = int(round(bw - 2 * inset))
+                height = int(round(bh - 2 * inset))
+                if width > 2 and height > 2:
+                    # bounds are window-relative; the hosts are positioned in
+                    # monitor coordinates, so add the overlay's own margin.
+                    self._lg_host_bar.set_geometry(
+                        int(round(self._left_margin + bounds[0] + bx + inset)),
+                        int(round(self._top_margin + bounds[1] + by + inset)),
+                        width, height,
+                        opacity=pill.body_alpha(),
+                    )
+                    bar_on = True
+        if not bar_on:
+            self._lg_host_bar.hide()
+
+        card_on = False
+        if card_enabled and self.cajita.is_card_visible():
+            card = self.cajita.card_bg
+            # Before the first expose the card has not drawn yet; use the
+            # body it is about to draw so the glass is there from frame one.
+            body = card.body_rect() or card.expected_body_rect()
+            bounds = self._lg_bounds(card)
+            if body is not None and bounds is not None:
+                bx, by, bw, bh = body
+                width = int(round(bw - 2 * inset))
+                height = int(round(bh - 2 * inset))
+                if width > 2 and height > 2:
+                    self._lg_host_card.set_geometry(
+                        int(round(self._left_margin + bounds[0] + bx + inset)),
+                        int(round(self._top_margin + bounds[1] + by + inset)),
+                        width, height,
+                        opacity=self.cajita.card_overlay.get_opacity(),
+                    )
+                    card_on = True
+        if not card_on:
+            self._lg_host_card.hide()
+
+        # Switch the Cairo body to compositor glass as soon as the host is
+        # mapped, even at opacity 0: the surface is invisible at that moment,
+        # so the switch cannot pop in the middle of the animation.
+        self._set_external_glass(bar_on, card_on)
+
+    def _on_glass_host_shown(self) -> None:
+        """A host window was mapped: keep the entry focused and don't auto-hide.
+
+        The extension only paints DIALOG/NORMAL windows, and mapping one can
+        make Mutter focus it for a moment.  The bar must not interpret that as
+        "the user clicked outside", so a short grace period suppresses the
+        auto-hide while the focus is handed back to the input field.
+        """
+        self.reassert_position()
+        self._schedule_refocus()
+
+    def _schedule_refocus(self) -> None:
+        """Re-focus the overlay after a host map/move, debounced by generation."""
+        self._lg_focus_grace = time.monotonic()
+        generation = getattr(self, "_lg_refocus_gen", 0) + 1
+        self._lg_refocus_gen = generation
+
+        def _refocus() -> bool:
+            if generation != getattr(self, "_lg_refocus_gen", 0):
+                return False
+            for host in (self._lg_host_bar, self._lg_host_card):
+                try:
+                    clear_x11_attention(host.win)
+                except Exception:  # noqa: BLE001
+                    pass
+            self._refocus_entry()
+            return False
+
+        GLib.timeout_add(30, _refocus)
+        GLib.timeout_add(140, _refocus)
+        GLib.timeout_add(300, _refocus)
+
+    def _refocus_entry(self) -> bool:
+        if self.is_visible:
+            try:
+                self.win.present()
+                # present() is not enough when Mutter already activated a
+                # DIALOG host; set X input focus directly on X11/XWayland.
+                focus_x11_window(self.win)
+                self.cajita.entry.grab_focus()
+                self.cajita.entry.set_position(-1)
+            except Exception:  # noqa: BLE001
+                pass
+        return False
+
+    def refresh_glass_availability(self) -> None:
+        """Re-read the extension state (it may have been enabled or updated)."""
+        available, shadow_reach = liquid_glass_available()
+        self._lg_available = available
+        self._lg_shadow_reach = shadow_reach
+
+    def apply_glass_settings(self) -> None:
+        # The extension can be enabled/reloaded while Sayri is running, so do
+        # not cache the answer from startup.
+        self.refresh_glass_availability()
+        cfg = getattr(self, "cfg", None)
+        if cfg is not None:
+            self._lg_bar_enabled = cfg.get_bool("ui", "liquid_glass_bar", True)
+            self._lg_card_enabled = cfg.get_bool("ui", "liquid_glass_card", True)
+        else:
+            self._lg_bar_enabled = True
+            self._lg_card_enabled = True
+
+        # _lg_sync_hosts() also switches each body from the Cairo wallpaper
+        # blur to the compositor glass as soon as its host is mapped (even at
+        # alpha 0), so the hand-off cannot pop mid-animation.
+        self._lg_sync_hosts()
 
     def _on_orb_message(self, text: str) -> None:
         try:
@@ -271,7 +527,11 @@ class SayriOverlay:
         except Exception:
             self.win.present()
         self._sync_glass_origin()
+        # Start the entrance first, then the glass driver: the hosts follow the
+        # drop from its first frame instead of waiting for it to open.
         self.cajita.animate_in()
+        self.apply_glass_settings()
+        self._lg_start_anim()
         self.reassert_position()
         GLib.timeout_add(50, self.reassert_position)
         GLib.timeout_add(150, self.reassert_position)
@@ -285,7 +545,16 @@ class SayriOverlay:
     def hide(self) -> None:
         self._is_visible = False
         self._was_active = False
+        if getattr(self, "_lg_anim_source", 0):
+            GLib.source_remove(self._lg_anim_source)
+            self._lg_anim_source = 0
         self.win.set_visible(False)
+        try:
+            self._lg_host_bar.hide()
+            self._lg_host_card.hide()
+            self._set_external_glass(False, False)
+        except Exception:
+            pass
         if hasattr(self, "app") and self.app and hasattr(self.app, "on_hidden"):
             self.app.on_hidden()
 
@@ -296,6 +565,7 @@ class SayriOverlay:
             self.show()
 
     def apply_config(self) -> None:
+        self.apply_glass_settings()
         if self._no_orb:
             return
         orb_size = self.cfg.get_int("ui", "orb_size")
@@ -313,3 +583,4 @@ class SayriOverlay:
                    width=width, height=height)
         self._sync_glass_origin()
         self.reassert_position()
+        self._lg_sync_hosts()

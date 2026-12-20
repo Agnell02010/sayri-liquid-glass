@@ -24,7 +24,7 @@ L'installazione di sistema (`/usr/share/sayri`) non è stata toccata.
 
 | Elemento | Valore |
 | --- | --- |
-| Barra | `540 × 84` px, pillola piena (`raggio = altezza / 2`) |
+| Barra | `540 × 100` px (visibile ~`520 × 80`), pillola piena (`raggio = altezza / 2`) |
 | Finestra overlay | `564` px senza orb, `726` px con orb WebKit |
 | Posizione | centrata orizzontalmente sul monitor primario |
 | Altezza | `top = int(1080 × 0.16) = 172` (`TOP_RATIO = 0.16`) |
@@ -34,53 +34,93 @@ L'installazione di sistema (`/usr/share/sayri`) non è stata toccata.
 | Apertura card | fade + scivolata 10 px, ease-out cubic, 340 ms; chiusura 200 ms |
 | Caret | prismatico con glow quando il campo è vuoto; rosa nativo con testo |
 | Bordo | neutro: solo riflesso bianco, nessun colore |
-| Testi | barra `22 px`, risposta card `26 px`, font di sistema |
+| Testi | barra `22 px`, risposta card `24 px`, font di sistema |
 | Hint | `— Ask Sayri` in grigio quando c'è del testo |
+| Vetro compositor | due host trasparenti sotto pillola e card, attivabili separatamente |
 
 La posizione è gestita in `overlay.py` (`_overlay_metrics`) e passata come
 `left_margin` a `pin_window` in `webkit.py`, sia per layer-shell (Wayland) sia
 per X11/XWayland.
 
-## Compatibilità con l'estensione Liquid Glass
+## Liquid Glass reale (estensione GNOME)
 
-`application-window-whitelist` dell'estensione contiene ora `sayri`,
-`es.inled.sayri` e `Sayri`, con `enable-application-glass` attivo: se la
-finestra gira come toplevel normale (X11/XWayland), il vetro dell'estensione
-viene applicato anche a Sayri.
+L'estensione disegna il vetro **dietro** una finestra, non dentro i pixel
+dell'app. Sayri crea quindi due finestre host X11 trasparenti di tipo
+`NORMAL` — una esattamente sotto la pillola, una sotto la card — e lascia che
+l'estensione le sfondi. La finestra Sayri vera resta sopra, sempre in primo
+piano, e le sue superfici traslucide lasciano vedere il vetro.
 
-Su Wayland la barra è un surface **layer-shell OVERLAY**, ma la finestra resta
-visibile a Meta: l'estensione la elenca (`wmClass: es.inled.sayri`) e, con
-`application-glass-all-windows` attivo, le applica il vetro. Il corpo della
-pillola è quindi un velo nero (alpha `1.00 → 0.03` dall'alto in basso): nero
-pieno solo in cima (alpha `1.00`), poi una rampa lunga e chiara che copre
-tutta l'altezza (`0.96 @0.10`, `0.85 @0.24`, `0.74 @0.38`, `0.62 @0.52`,
-`0.49 @0.66`, `0.34 @0.80`, `0.17 @0.92`, `0.03 @1.00`) e lascia passare lo sfondo. Anche il backdrop sfocato (`WallpaperGlass`) sfuma con la stessa
-curva (`1.00 → 0.04`), altrimenti sotto resterebbe una lastra di vetro opaca;
-la card usa la stessa rampa lunga e chiara ma con un fondo `0.18` invece di
-`0.03`, perché il testo arriva fino al bordo inferiore; anche la finestra di
-Impostazioni (`settings_cajita.SETTINGS_CSS`) usa la stessa curva come
-`linear-gradient` sul fondo della finestra, che è diventata trasparente, così
-la parte bassa lascia vedere il desktop Il taglio non è orizzontale: una fascia scura è tracciata **lungo il
-contorno** della pillola con molti stroke concentrici sottili (larghezza 4→100 px a passi di 3,
-alpha 0,032 ciascuno: si sommano verso il bordo senza leggersi come fasce),
-mascherati da una
-rampa verticale che resta piena fino a `0.42` e si chiude più in alto, prima
-del fondo delle calotte (`0.58 @0.54`, `0.16 @0.64`, `0` a `0.72`).
-Così il nero scende sui lati mantenendo l'angolazione del bordo e si ferma
-lì, invece di chiudere con una linea dritta. Nel
-preview headless (`SAYRI_DEV_NO_ORB=1`) non c'è compositore dietro, quindi la
-sfocatura non si vede: il giudizio sul vetro va fatto sulla sessione reale.
+- gli host sono click-through (regione di input vuota), non compaiono nella
+  taskbar/pager e non sono `ABOVE`;
+- il corpo del vetro dell'estensione coincide **esattamente** con il
+  rettangolo dell'host: l'host usa il corpo disegnato senza alcun rientro,
+  così il vetro non è più piccolo della pillola/card (solo l'ombra morbida
+  arriva qualche pixel fuori dal profilo);
+- ogni host segue il corpo **disegnato** ogni frame — posizione, dimensione e
+  opacità (`_NET_WM_WINDOW_OPACITY`) — quindi il vetro compare, scende e sfuma
+  insieme alla pillola e alla card invece di apparire a animazione finita;
+- la forma è per-finestra: la pillola chiede un raggio capsula, la card il
+  raggio del suo angolo Cairo (`26 px`), quindi il vetro non sborda e non
+  resta squadrato;
+- pillola e card hanno host separati, quindi si accendono indipendentemente;
+- quando il vetro compositor è attivo, il corpo Cairo viene assottigliato e
+  non campiona più lo sfondo: il blur vero arriva dal compositor. Se
+  l'estensione non è disponibile, resta esattamente il look Cairo di prima.
+
+L'estensione contiene un'esclusione hard-coded per Sayri. Lo script
+`liquid-glass-ext-compat.sh` applica due patch reversibili (con backup
+`.sayri-bak`): rimuove quell'esclusione e aggiunge il raggio per-finestra
+letto dal titolo degli host (`sayri-glass-r…`), indispensabile perché pillola
+e card hanno forme diverse.
+
+```bash
+./liquid-glass-ext-compat.sh status   # controlla entrambe le patch
+./liquid-glass-ext-compat.sh on       # abilita il vetro per Sayri
+./liquid-glass-ext-compat.sh off      # ripristina il file originale
+```
+
+Dopo `on`/`off` ricarica l'estensione:
+
+```bash
+gnome-extensions disable liquid-glass@thinkingcoding1231.gmail.com
+gnome-extensions enable  liquid-glass@thinkingcoding1231.gmail.com
+```
+
+Servono anche `enable-application-glass=true` e
+`application-glass-all-windows=true` nelle preferenze dell'estensione.
+`glass_host.py` legge lo schema e verifica che l'esclusione non sia tornata:
+se manca qualcosa, i due switch restano disattivati e Sayri continua a usare
+il Cairo.
+
+I due interruttori sono in **Impostazioni → Liquid Glass (GNOME extension)**:
+
+- **Pillola con Liquid Glass** → `ui/liquid_glass_bar` (default `true`)
+- **Risposta con Liquid Glass** → `ui/liquid_glass_card` (default `true`)
+
+Il corpo della pillola resta un velo nero che sfuma verso il basso; con il
+vetro esterno attivo la rampa parte più trasparente e la card usa un fondo
+leggermente più denso (`0.18`) perché il testo arriva fino in basso. Nel
+preview headless non c'è compositore dietro, quindi la sfocatura non si vede:
+il giudizio sul vetro va fatto sulla sessione reale.
+
+> Sayri forza `GDK_BACKEND=x11,wayland`, quindi gli host sono finestre
+> X11/XWayland `NORMAL`: è uno dei tipi che l'estensione accetta e Mutter vi
+> mantiene `SKIP_TASKBAR`. Se il vetro non compare dopo un aggiornamento
+> dell'estensione, riesegui `./liquid-glass-ext-compat.sh on` e ricarica la
+> shell (in ultima istanza, logout/login).
 
 
 ## Cosa è cambiato
 
 | File | Modifica |
 | --- | --- |
-| `lib/sayri/cajita.py` | Nuovo renderer `ChromaBackground._draw`: barra `540×84` in vetro fumé, velo scuro quasi invisibile (alpha `0.34 → 0.14`), bordo solo bianco neutro, lente speculare e riflesso diagonale morbido. Rimossi i CSS `box-shadow` (disegnavano un rettangolo visibile) e l'ombra ora è disegnata in Cairo. Aggiunti: animazione di entrata scala+fade, caret prismatico lampeggiante con glow (unico elemento colorato), hint `— Ask Sayri`, revealer della card (`SLIDE_DOWN`, 280 ms) e clamp di larghezza con `Gtk.ScrolledWindow` (`propagate_natural_width=False`, max `470`). Testo barra 22 px, Risposta 26 px, icone 22 px, placeholder "Search or Ask…". Logo colorato sostituito da una scintilla bianca monocromatica (stile Apple Intelligence); per riavere il logo originale: `SAYRI_LOGO_STYLE=color`. |
-| `lib/sayri/overlay.py` | Barra centrata a `TOP_RATIO = 0.33` tramite `_overlay_metrics()`; `BUBBLE_WIDTH = 760`, `BUBBLE_HEIGHT = 620`. La finestra viene posizionata con `left_margin` invece del vecchio ancoraggio a destra. Aggiunto `SAYRI_DEV_NO_ORB=1` per provare la UI senza WebKit; `apply_config` non fallisce in quella modalità. `show()` avvia l'animazione di entrata e `hide_card()` chiude la card con il revealer. |
-| `lib/sayri/webkit.py` | `pin_window`, `pin_layer_shell` e `pin_x11_window` accettano `left_margin` e centrano la finestra sul monitor primario; compatibilità mantenuta con `right_margin`. |
+| `lib/sayri/cajita.py` | Nuovo renderer `ChromaBackground._draw`: barra `540×100` in vetro fumé, velo scuro quasi invisibile, bordo solo bianco neutro, lente speculare e riflesso diagonale morbido. Rimossi i CSS `box-shadow` e l'ombra è disegnata in Cairo. Aggiunti: animazione di entrata scala+fade, caret prismatico lampeggiante con glow (unico elemento colorato), hint `— Ask Sayri`, animazione della card (fade + scorrimento, 340 ms), clamp di larghezza con `Gtk.ScrolledWindow` (max `470`) e il flag `external_glass` che assottiglia il corpo quando il vetro arriva dal compositor. Testo barra 22 px, risposta 24 px, icone 22 px, placeholder "Search or Ask…". Due switch in Impostazioni per pillola e card. Logo colorato sostituito da una scintilla bianca monocromatica; per riavere il logo originale: `SAYRI_LOGO_STYLE=color`. |
+| `lib/sayri/overlay.py` | Barra centrata a `TOP_RATIO = 0.16` tramite `_overlay_metrics()`; `BUBBLE_WIDTH = 540`, `BUBBLE_HEIGHT = 620`. La finestra viene posizionata con `left_margin`. Crea i due host Liquid Glass con titolo `sayri-glass-r…` e li sincronizza con `_lg_sync_hosts()` sul corpo disegnato (posizione, dimensione e opacità) tramite un timer a 16 ms attivo solo durante le animazioni; segue anche i cambi di altezza della card in streaming. Li spegne insieme all'overlay e riprende il focus X11 dopo la mappa. Aggiunto `SAYRI_DEV_NO_ORB=1` per provare la UI senza WebKit. |
+| `lib/sayri/glass_host.py` | Nuovo: rileva schema e margine dell'estensione, verifica l'esclusione di Sayri e gestisce le finestre host trasparenti (`GlassHost`), con titolo che porta il raggio del vetro e opacità per-frame. |
+| `lib/sayri/webkit.py` | `pin_window`, `pin_layer_shell` e `pin_x11_window` accettano `left_margin`; `pin_x11_window` accetta tipo finestra, `above`, `click_through` e `opacity` (scrive `_NET_WM_WINDOW_OPACITY`). Aggiunti `pin_glass_host()` per gli host `NORMAL` senza focus (`WM_HINTS.input=False`, `_NET_WM_USER_TIME=0`, regione input vuota, `SKIP_TASKBAR`/`SKIP_PAGER`/`STICKY`), `move_glass_host()` per l'aggiornamento a 60 fps di posizione/dimensione/opacità (connessione X11 e atomi in cache, `_NET_MOVERESIZE_WINDOW` + `XSync`), `focus_x11_window()` per riprendere il focus dopo la mappa e `clear_x11_attention()` per togliere `DEMANDS_ATTENTION`. |
+| `liquid-glass-ext-compat.sh` | Nuovo: `status|on|off` per rimuovere l'esclusione hard-coded di Sayri e aggiungere il raggio per-finestra nell'estensione, con backup `.sayri-bak`. |
 | `lib/sayri/indicator.py` | Aggiunto `sysinfo` all'import: corregge il `NameError` in `_on_kill_all`. |
-| `preview.py` | Harness headless aggiornato a `760` px, `--top`, `--delay` e `--card-delay` per catturare le animazioni; il caret viene spostato a fine testo dopo il layout. |
+| `preview.py` | Harness headless aggiornato a `540` px, `--top`, `--delay` e `--card-delay` per catturare le animazioni; il caret viene spostato a fine testo dopo il layout. |
 
 ## Provare la UI senza aprire Sayri
 
@@ -145,6 +185,9 @@ cd ~/Projects/sayri-liquid-glass
 
 # con anche l'orb WebKit
 ./run-sayri-safe.sh --timeout 20 --with-orb
+
+# X11/XWayland: prova anche il vetro vero del compositor
+./run-sayri-safe.sh --timeout 20 --x11
 ```
 
 La copia di sviluppo usa:
@@ -153,7 +196,8 @@ La copia di sviluppo usa:
 - `~/.local/state/sayri-dev` (socket IPC separato, quindi nessun comando
   viene inoltrato all'istanza reale)
 - API su `127.0.0.1:18765` invece di `8765`
-- backend Wayland, renderer Cairo, GL software
+- backend Wayland per il preview Cairo; `--x11` per gli host Liquid Glass
+- renderer Cairo, GL software
 - niente aggiornamento dell'autostart né della blacklist di blur-my-shell
 
 ## Installare davvero
@@ -161,10 +205,13 @@ La copia di sviluppo usa:
 ```bash
 cd ~/Projects/sayri-liquid-glass
 sudo ./install-ui.sh
+./liquid-glass-ext-compat.sh on
+gnome-extensions disable liquid-glass@thinkingcoding1231.gmail.com
+gnome-extensions enable  liquid-glass@thinkingcoding1231.gmail.com
 ```
 
-Lo script salva un backup di ogni file sostituito con suffisso
-`.bak-AAAAMMGG-HHMMSS`. Poi:
+`install-ui.sh` salva un backup di ogni file sostituito con suffisso
+`.bak-AAAAMMGG-HHMMSS` e installa anche `glass_host.py`. Poi:
 
 ```bash
 sayri --quit
