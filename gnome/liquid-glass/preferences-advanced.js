@@ -94,9 +94,13 @@ function addRendering(page, controls) {
         {title: 'Time', patch: {'glass-rim-tilt-mode': 'time'}},
         {title: 'Screen light', patch: {'glass-rim-tilt-mode': 'light'}},
         {title: 'Fixed', patch: {'glass-rim-tilt-mode': 'fixed'}},
-      ], 'Tilts the edge light up to ±40° so it is not always horizontal');
-      controls.number(group, 'Edge tilt angle', ['glass-rim-tilt-deg'], -40, 40, 1,
-        'Used when Edge tilt is Fixed', {slider: true});
+      ], 'Tilts the edge light so it is not always horizontal');
+      controls.number(group, 'Edge tilt limit (°)', ['glass-rim-tilt-max-deg'], 0, 90, 1,
+        'Largest angle; changes apply live', {slider: true});
+      controls.number(group, 'Edge tilt swing (minutes)', ['glass-rim-tilt-period-min'], 1, 1440, 1,
+        'One full swing in Time mode, from 1 minute to 24 hours', {slider: true});
+      controls.number(group, 'Edge tilt angle', ['glass-rim-tilt-deg'], -90, 90, 1,
+        'Used when Edge tilt is Fixed; changes apply live', {slider: true});
       controls.toggle(group, 'Color from backdrop', 'glass-backdrop-highlights',
         'Light takes the color of what is behind the glass instead of white');
     }

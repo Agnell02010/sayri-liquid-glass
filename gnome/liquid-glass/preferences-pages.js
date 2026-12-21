@@ -54,8 +54,13 @@ export function buildPreferences(window, settings) {
     {title: 'Time', patch: {'glass-rim-tilt-mode': 'time'}},
     {title: 'Screen light', patch: {'glass-rim-tilt-mode': 'light'}},
     {title: 'Fixed', patch: {'glass-rim-tilt-mode': 'fixed'}},
-  ], 'Tilts the edge light up to ±40° so it is not always horizontal');
-  controls.number(glass, 'Edge tilt angle', ['glass-rim-tilt-deg'], -40, 40, 1, 'Used when Edge tilt is Fixed', {slider: true});
+  ], 'Tilts the edge light so it is not always horizontal');
+  controls.number(glass, 'Edge tilt limit (°)', ['glass-rim-tilt-max-deg'], 0, 90, 1,
+    'Largest angle; changes apply live', {slider: true});
+  controls.number(glass, 'Edge tilt swing (minutes)', ['glass-rim-tilt-period-min'], 1, 1440, 1,
+    'One full swing in Time mode, from 1 minute to 24 hours', {slider: true});
+  controls.number(glass, 'Edge tilt angle', ['glass-rim-tilt-deg'], -90, 90, 1,
+    'Used when Edge tilt is Fixed; changes apply live', {slider: true});
 
   const behavior = controls.group(appearance, 'Behavior');
   controls.choice(behavior, 'Animations', MOTION);

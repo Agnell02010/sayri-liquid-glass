@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs the tuned Liquid Glass look: patched shader, schema and settings.
+# Installs the tuned Liquid Glass look: shader, modules, preferences, schema
+# and settings into the already installed extension.
 set -euo pipefail
 
 UUID="liquid-glass@thinkingcoding1231.gmail.com"
@@ -10,24 +11,49 @@ DCONF_PATH="/org/gnome/shell/extensions/liquid-glass/"
 EXT="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$UUID"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
-[ -d "$EXT/shaders" ] || { echo "estensione non trovata in $EXT"; exit 1; }
+[ -d "$EXT/dist" ] || { echo "estensione non trovata in $EXT"; exit 1; }
 
-cp "$HERE/glass.frag" "$EXT/shaders/glass.frag"
-# Il modulo del puntatore va bene anche se nessuno lo importa: senza le cinque
-# modifiche in dist/ il cancello resta a 1.0 e lo shader disegna come prima.
-if [ -f "$HERE/cursorLight.js" ]; then
-    cp "$HERE/cursorLight.js" "$EXT/dist/rendering/cursorLight.js"
-fi
+copy() {
+    local src="$HERE/$1" dst="$EXT/$2"
+    [ -f "$src" ] || return 0
+    mkdir -p "$(dirname "$dst")"
+    cp "$src" "$dst"
+}
 
+# Area principale
+copy extension.js extension.js
+
+# Moduli in dist/
+for f in applicationManager.js dockManager.js quickSettingsManager.js; do
+    copy "$f" "dist/$f"
+done
+for f in rimTilt.js glassRenderer.js uniforms.js material.js blur.js cursorLight.js \
+         backdropGlass.js stageCopy.js geometry.js toggleGlass.js; do
+    copy "$f" "dist/rendering/$f"
+done
+copy diagnostics-glass.js dist/diagnostics/glass.js
+copy glassBounds.js dist/actors/glassBounds.js
+copy animation-jiggle.js dist/animation/jiggle.js
+copy animation-menuSpring.js dist/animation/menuSpring.js
+copy iconBackdrop.js dist/iconStyle/iconBackdrop.js
+
+# Preferenze e shader
+copy preferences-advanced.js preferences/advanced.js
+copy preferences-pages.js preferences/pages.js
+copy glass.frag shaders/glass.frag
+
+# Schema e impostazioni
 schema_src="$HERE/$SCHEMA.gschema.xml"
 if [ -f "$schema_src" ]; then
     cp "$schema_src" "$EXT/schemas/"
     glib-compile-schemas "$EXT/schemas/"
 fi
 
-dconf load "$DCONF_PATH" < "$HERE/settings.dconf"
+if [ -f "$HERE/settings.dconf" ]; then
+    dconf load "$DCONF_PATH" < "$HERE/settings.dconf"
+fi
 
 gnome-extensions disable "$UUID" || true
 sleep 1
 gnome-extensions enable "$UUID"
-echo "Fatto. Se qualcosa non si aggiorna, esci e rientra dalla sessione."
+echo "Fatto. Esci e rientra dalla sessione per caricare i moduli aggiornati."
