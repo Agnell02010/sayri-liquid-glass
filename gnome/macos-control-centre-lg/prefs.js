@@ -72,6 +72,17 @@ export default class MacControlCentrePreferences extends ExtensionPreferences {
         });
         group.add(blurRow);
 
+        const hoverRow = new Adw.SwitchRow({
+            title: 'Ingrandimento tile al passaggio',
+            subtitle: 'Ingrandisce leggermente il tile sotto il puntatore quando il Centro di Controllo è chiuso (nessun pannello aperto). Si applica subito.',
+        });
+        hoverRow.active = settings.get_boolean('tile-hover-scale');
+        hoverRow.connect('notify::active', () => {
+            if (settings.get_boolean('tile-hover-scale') !== hoverRow.active)
+                settings.set_boolean('tile-hover-scale', hoverRow.active);
+        });
+        group.add(hoverRow);
+
         const note = new Gtk.Label({
             label: 'La grafica e le animazioni si applicano ricaricando l\'estensione.',
             wrap: true,

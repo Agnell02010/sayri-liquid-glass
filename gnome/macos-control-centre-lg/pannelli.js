@@ -1207,6 +1207,12 @@ export function crea(ext, h) {
     let sheetTagged = false; // detailRoot currently carries the LG pod tag (quick-toggle)
     let morphStashed = []; // tiles/blocks hidden one by one while the pressed block stays on screen
 
+    /* Optional slight enlargement of the main-grid tile under the pointer
+     * (the macOS 27 hover cue), active only while no detail sheet is open. */
+    const HOVER_SCALE = 1.04;
+    let tileHoverOn = true;
+    let hoverWatchId = 0;
+
     // Chain from the pressed tile up to the block directly under the panel:
     // the morph keeps that block on screen, as the Notification Center does,
     // so the block you press is the one that turns into the sheet.
@@ -1268,6 +1274,8 @@ export function crea(ext, h) {
                             ch.translation_x = 0;
                             ch.translation_y = 0;
                             ch.show();
+                            ch._macHoverZoom = false;
+                            ch._macHoverWait = 0;
                         } catch (e) {}
                     }
                     walk(ch);
@@ -1346,6 +1354,7 @@ export function crea(ext, h) {
                 try {
                     blurWatchId = s.connect('changed::blur-radius', () => {
                         leggiBlur();
+            leggiHoverScale();
                         refrescaVetro();
                     });
                 } catch (e) {}
@@ -1422,6 +1431,70 @@ export function crea(ext, h) {
     let macBgRect = null;
     let shaderMacRim = false;
     const vetroOrig = {};
+    function leggiHoverScale() {
+        try {
+            const s = layoutStore();
+            if (!s || !s.settings_schema.has_key('tile-hover-scale'))
+                return;
+            tileHoverOn = s.get_boolean('tile-hover-scale');
+            if (!hoverWatchId) {
+                hoverWatchId = s.connect('changed::tile-hover-scale', () => {
+                    leggiHoverScale();
+                });
+            }
+        } catch (e) {}
+    }
+    function syncHoverZoom(sheetUp) {
+        if (!grid || !grid.get_parent() || morphBusy)
+            return;
+        let ptr = null;
+        try { ptr = global.get_pointer(); } catch (e) {}
+        const now = GLib.get_monotonic_time() / 1000;
+        const pressed = !!(ptr && (ptr[2] & Clutter.ModifierType.BUTTON1_MASK));
+        if (pressed) {
+            // The press animation owns the scale until it settles.
+            for (const a of grid.get_children())
+                a._macHoverWait = now + 320;
+            return;
+        }
+        const active = tileHoverOn && !editMode && !sheetUp && !!ptr && grid.mapped;
+        let gx = 0, gy = 0;
+        if (active)
+            [gx, gy] = grid.get_transformed_position();
+        const defs = layoutDefs();
+        for (const [id, def] of Object.entries(defs)) {
+            const a = def.actor;
+            if (!a || (a.is_destroyed && a.is_destroyed()) || a.get_parent() !== grid)
+                continue;
+            const g = geometry.get(id);
+            let on = false;
+            if (active && g && ptr) {
+                const [px, py] = ptr;
+                on = px >= gx + g.x && px <= gx + g.x + g.w &&
+                    py >= gy + g.y && py <= gy + g.y + g.h;
+            }
+            if (a._macPressed || a._macEntering || a._jellyJiggle || drag || tug)
+                continue;
+            if (a._macHoverWait && now < a._macHoverWait) {
+                a._macHoverZoom = false;
+                continue;
+            }
+            const target = on ? HOVER_SCALE : 1;
+            const cur = Number.isFinite(a.scale_x) ? a.scale_x : 1;
+            if (a._macHoverZoom === on) {
+                // A press or click left the pod at scale 1: restore the hover
+                // scale once the pointer is still on it, or settle it back.
+                if (Math.abs(cur - target) <= 0.02)
+                    continue;
+            }
+            a._macHoverZoom = on;
+            if (Math.abs(cur - target) <= 0.0005)
+                continue;
+            try { a.set_pivot_point(0.5, 0.5); } catch (e) {}
+            a.remove_all_transitions?.();
+            a.ease({scale_x: target, scale_y: target, duration: 140, mode: EASE});
+        }
+    }
     function refrescaVetro() {
         if (!vetroQS)
             return;
@@ -6231,10 +6304,10 @@ const MORPH_JIGGLE = 0.04;   // the wobble when a block turns pill <-> circle
             }
             pinnaAO();
             syncChevrons();
-            if (!morphBusy) {
-                const sheetUp = !!(detailRoot?.visible && detailRoot?.mapped);
+            const sheetUp = !!(detailRoot?.visible && detailRoot?.mapped);
+            if (!morphBusy)
                 togGLassen(!sheetUp);
-            }
+            syncHoverZoom(sheetUp);
         } catch (e) { fail(e, 'vetro ticker'); }
         return GLib.SOURCE_CONTINUE;
     });
